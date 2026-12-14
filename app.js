@@ -792,7 +792,9 @@ if ('serviceWorker' in navigator && !LOCAL) navigator.serviceWorker.register('sw
 (async () => {
   const msgs = ['Preparando sus videos…', 'Encendiendo los reflectores…', 'Casi listo…'];
   let i = 0; const tm = setInterval(() => { $('#esperaTxt').textContent = msgs[++i % msgs.length]; }, 4000);
-  for (let n = 0; n < 40; n++) { try { const r = await fetch(API + '/health'); if (r.ok) break; } catch (e) {} await new Promise(r => setTimeout(r, 2000)); }
+  let vivo = false;
+  for (let n = 0; n < 25 && !vivo; n++) { try { const r = await fetch(API + '/health', { signal: AbortSignal.timeout(4000) }); vivo = r.ok; } catch (e) {} if (!vivo) await new Promise(r => setTimeout(r, 1500)); }
+  if (!vivo) { clearInterval(tm); $('#esperaTxt').innerHTML = 'Yeetzo está terminando de encenderse.<br>Intente de nuevo en unos minutos.<br><br><button class="btn" onclick="location.reload()">Intentar de nuevo</button>'; return; }
   clearInterval(tm);
   if (TOK) { try { const r = await api('/api/yo'); YO = r.yo; COINS = r.coins; } catch (e) {} }
   $('#espera').classList.add('no');
