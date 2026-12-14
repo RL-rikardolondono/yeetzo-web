@@ -514,7 +514,7 @@ const entrarLive = intenta(async (id, videoPropio, lookInicial) => {
   <div class="lvtop">${av(l.autor, 's')}<div class="grow"><b>${esc(l.autor.u)}</b><div class="mini" id="lvVis">👁 ${fmt(l.espectadores)}</div>${mio ? '<div class="mini lvest" id="lvEstado">Conectando…</div>' : ''}</div><span class="lvbadge">LIVE</span>${mio ? '<button class="btn-fin" data-lfin aria-label="Terminar el LIVE">■ Terminar</button>' : '<button class="ico lvx" data-lx aria-label="Salir">✕</button>'}</div>
   ${l.producto ? `<button class="prod" data-prod="${esc(l.producto.id)}" style="position:absolute;left:12px;top:70px;z-index:3">🛍 ${esc(l.producto.nombre)} · <b>${pesos(l.producto.precio)}</b></button>` : ''}
   <div id="lvBat"></div><div id="lvEnc"></div>${mio ? '<div class="efectos lvefx" id="lvEf" style="display:none"></div>' : ''}
-  <div class="lvpanel">${mio ? '<button data-lefx aria-label="Filtros y efectos" title="Filtros y efectos">✨</button><button data-lenc aria-label="Encuesta" title="Encuesta">📊</button><button data-linv aria-label="Invitados" title="Invitados">👥</button><button data-lbat aria-label="Batalla" title="Batalla">⚔</button>' : '<button data-luni aria-label="Pedir unirme" title="Pedir unirme">🙋</button>'}</div>
+  <div class="lvpanel">${mio ? `<button data-lefx aria-label="Belleza y efectos">${ICO.mejorar}<span>Mejorar</span></button><button data-lenc aria-label="Encuesta">${IC('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>')}<span>Encuesta</span></button><button data-linv aria-label="Invitados">${IC('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>')}<span>Invitados</span></button><button data-lbat aria-label="Batalla">${IC('<path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6M16 16l4 4M19 21l2-2"/><path d="M9.5 6.5 14 2h3v3l-4.5 4.5"/><path d="m5 14 4 4M7 17l-3 3M3 19l2 2"/>')}<span>Batalla</span></button>` : `<button data-luni aria-label="Pedir unirme">${IC('<circle cx="10" cy="8" r="3.5"/><path d="M3.5 20a6.5 6.5 0 0 1 13 0"/><path d="M19 8v6M16 11h6"/>')}<span>Unirme</span></button>`}</div>
   <div class="lvchat" id="lvChat"></div>
   <form class="lvbar" id="lvF"><input id="lvT" placeholder="Escriba un comentario…" maxlength="200" aria-label="Comentario en vivo">${mio ? '' : '<button type="button" class="btn ghost" data-lg aria-label="Regalo">🎁</button>'}<button type="button" class="btn ghost" data-lh aria-label="Me gusta">♥</button></form></div>`;
   go('live');
@@ -550,7 +550,7 @@ const entrarLive = intenta(async (id, videoPropio, lookInicial) => {
       sh.onclick = intenta(async ev => { const a = ev.target.closest('[data-iac]'), n = ev.target.closest('[data-ino]'); if (a || n) { await api(`/api/live/${id}/invitados/${(a || n).dataset[a ? 'iac' : 'ino']}`, { aceptar: !!a }); cerrar(); toast(a ? 'Invitado aceptado' : 'Invitado quitado'); leer(); } }); }
     if (e.target.closest('[data-lbat]')) { abrir(`<h3>Batalla en LIVE</h3><p class="mini">Rete a alguien que esté en LIVE ahora. Durante 5 minutos, gana quien reciba más regalos.</p><form id="fBat" class="row"><input id="bR" placeholder="@usuario" aria-label="Usuario a retar"><button class="btn">Retar</button></form>`);
       $('#fBat').onsubmit = intenta(async ev => { ev.preventDefault(); await api(`/api/live/${id}/batalla`, { rival: $('#bR').value.trim() }); cerrar(); toast('Reto enviado'); leer(); }); }
-    if (e.target.closest('[data-lefx]')) { const b = $('#lvEf'); b.style.display = b.style.display === 'none' ? 'flex' : 'none'; pintarEfectosLive(); return; }
+    if (e.target.closest('[data-lefx]')) { const b = $('#lvEf'); b.style.display = b.style.display === 'none' ? 'block' : 'none'; pintarEfectosLive(); return; }
     if (e.target.closest('[data-lh]')) { const h = document.createElement('span'); h.className = 'pop'; h.textContent = '♥'; h.style.right = '20px'; h.style.bottom = '70px'; h.style.fontSize = '40px'; $('#live .lv').appendChild(h); setTimeout(() => h.remove(), 800); }
   });
   /* video: anfitrión en grande, invitados en recuadros, rival de la batalla a la mitad */
@@ -597,7 +597,7 @@ const entrarLive = intenta(async (id, videoPropio, lookInicial) => {
     const t = lvLienzo.captureStream(30).getVideoTracks()[0];
     await pub.track.replaceTrack(t, true); pub.track.attach($('#lvVideo'));
   }
-  function pintarEfectosLive() { const b = $('#lvEf'); if (!b) return; b.className = 'lookp lvefx'; panelLook(b, lvLook, () => aplicarEfectoLive().catch(() => {})); }
+  function pintarEfectosLive() { const b = $('#lvEf'); if (!b) return; b.className = 'est-panel lv-panel'; panelLook(b, lvLook, () => aplicarEfectoLive().catch(() => {})); }
 
   async function revisarVideo() {
     if (!vid || cambiando || lvActual !== id) return;
@@ -824,22 +824,25 @@ function dibujarEfecto(ctx, v, W, H, t, L = camLook, espejo = camFrente === 'use
   }
   ctx.restore();
 }
-/* panel de belleza, maquillaje, efectos y filtros (grabar y LIVE) */
-function panelLook(cont, L, alCambiar, bloqueado) {
+/* panel fino de belleza, maquillaje, efectos y filtros para el LIVE (mismo estilo del estudio) */
+function panelLook(cont, L, alCambiar) {
   const tab = cont.dataset.tab || 'belleza';
-  const ops = tab === 'belleza' ? BELLEZA.map(([k, n]) => `<button class="pil ${L.bel === k ? 'on' : ''}" data-lk="bel" data-v="${k}">${n}</button>`).join('')
-    : tab === 'maquillaje' ? `<span class="lbl">Labios</span>${LABIALES.map(([c, n]) => `<button class="sw ${L.lab === c ? 'on' : ''}" data-lk="lab" data-v="${c}" title="${n}" aria-label="Labial ${n}" style="background:${c || 'transparent'}">${c ? '' : '∅'}</button>`).join('')}
-       <span class="lbl">Rubor</span><button class="sw ${L.rub ? 'on' : ''}" data-lk="rub" data-v="${L.rub ? 0 : 1}" style="background:#E86076" aria-label="Rubor">${L.rub ? '✓' : ''}</button>
-       <span class="lbl">Ojos</span>${SOMBRAS.map(([c, n]) => `<button class="sw ${L.som === c ? 'on' : ''}" data-lk="som" data-v="${c}" title="${n}" aria-label="Sombra ${n}" style="background:${c || 'transparent'}">${c ? '' : '∅'}</button>`).join('')}`
-    : tab === 'efectos' ? EFECTOS.map(([k, e, n]) => `<button class="em ${L.ef === k ? 'on' : ''}" data-lk="ef" data-v="${k}" title="${n}" aria-label="${n}">${e}</button>`).join('')
-    : FILTROS_CAM.map(([f, n]) => `<button class="pil ${L.fil === f ? 'on' : ''}" data-lk="fil" data-v="${esc(f)}">${n}</button>`).join('');
-  cont.innerHTML = `<div class="lookt">${[['belleza', '✨ Belleza'], ['maquillaje', '💄 Maquillaje'], ['efectos', '😎 Efectos'], ['filtros', '🎨 Filtros']].map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-lt="${k}">${n}</button>`).join('')}</div><div class="looko">${ops}</div>`;
+  const pils = (lista, k, val) => `<div class="lv-pils">${lista.map(([v, n]) => `<button class="${val === v ? 'on' : ''}" data-lk="${k}" data-v="${esc(v)}">${n}</button>`).join('')}</div>`;
+  const cuerpo = tab === 'belleza' ? deslizador('bel', 'Suavizar', L.bel / 3) + deslizador('ilu', 'Iluminar', L.ilu) + deslizador('rub', 'Rubor', L.rub)
+    : tab === 'maquillaje' ? `<div class="est-col"><span>Labios</span><div>${LABIALES.map(([c, n]) => `<button class="est-sw ${L.lab === c ? 'on' : ''}" data-lk="lab" data-v="${c}" aria-label="Labial ${n}" style="background:${c || 'transparent'}">${c ? '' : '⦸'}</button>`).join('')}</div></div>
+       <div class="est-col"><span>Ojos</span><div>${SOMBRAS.map(([c, n]) => `<button class="est-sw ${L.som === c ? 'on' : ''}" data-lk="som" data-v="${c}" aria-label="Sombra ${n}" style="background:${c || 'transparent'}">${c ? '' : '⦸'}</button>`).join('')}</div></div>`
+    : tab === 'efectos' ? pils(EFECTOS.map(([k, , n]) => [k, n]), 'ef', L.ef) : pils(FILTROS_CAM, 'fil', L.fil);
+  cont.innerHTML = `<div class="est-pt">${[['belleza', 'Belleza'], ['maquillaje', 'Maquillaje'], ['efectos', 'Efectos'], ['filtros', 'Filtros']].map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-lt="${k}">${n}</button>`).join('')}<button class="est-rest" data-lrest>Quitar todo</button></div>${cuerpo}`;
+  const aplicar = async cambio => { const nuevo = { ...L, ...cambio };
+    if ((usaCara(nuevo) && !faceLm) || (nuevo.ef === 'borroso' && !segm)) { toast('Cargando…'); try { if (usaCara(nuevo)) await cargarVision('cara'); if (nuevo.ef === 'borroso') await cargarVision('fondo'); } catch (er) { return toast('Este equipo no pudo cargar esta opción.'); } }
+    Object.assign(L, nuevo); alCambiar(); };
+  cont.oninput = e => { const s = e.target.dataset.sl; if (!s) return; e.target.nextElementSibling.textContent = e.target.value; const v = +e.target.value / 100; aplicar({ [s]: s === 'bel' ? v * 3 : v }); };
   cont.onclick = async e => {
-    const t = e.target.closest('[data-lt]'); if (t) { cont.dataset.tab = t.dataset.lt; return panelLook(cont, L, alCambiar, bloqueado); }
-    const b = e.target.closest('[data-lk]'); if (!b || (bloqueado && bloqueado())) return;
-    const k = b.dataset.lk, v = b.dataset.v, nuevo = { ...L, [k]: k === 'bel' || k === 'rub' ? +v : v };
-    if (usaCara(nuevo) && !faceLm || nuevo.ef === 'borroso' && !segm) { toast('Cargando…'); try { if (usaCara(nuevo)) await cargarVision('cara'); if (nuevo.ef === 'borroso') await cargarVision('fondo'); } catch (er) { return toast('Este equipo no pudo cargar esta opción.'); } }
-    Object.assign(L, nuevo); panelLook(cont, L, alCambiar, bloqueado); alCambiar();
+    e.stopPropagation();
+    const t = e.target.closest('[data-lt]'); if (t) { cont.dataset.tab = t.dataset.lt; return panelLook(cont, L, alCambiar); }
+    if (e.target.closest('[data-lrest]')) { await aplicar({ ...LOOK0 }); return panelLook(cont, L, alCambiar); }
+    const b = e.target.closest('[data-lk]'); if (!b) return;
+    await aplicar({ [b.dataset.lk]: b.dataset.v }); panelLook(cont, L, alCambiar);
   };
 }
 function lazoCamara() {
