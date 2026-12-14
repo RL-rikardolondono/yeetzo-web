@@ -498,7 +498,7 @@ const listaSeg = intenta(async (id, t) => {
 });
 
 /* ---------- LIVE ---------- */
-let lvPoll = null, lvSala = null, lvActual = null, lvRivalSala = null;
+let lvPoll = null, lvSala = null, lvActual = null, lvRivalSala = null, lvEstadoT = null;
 const verLives = intenta(async () => {
   const r = await api('/api/lives');
   extra(`${backBar('LIVE')}<button class="btn" style="width:100%;margin-bottom:12px" data-golive>● Iniciar mi LIVE</button>
@@ -515,10 +515,10 @@ const entrarLive = intenta(async (id, videoPropio) => {
   const r = await api(`/api/live/${id}/entrar`, {}), l = r.live, mio = YO && l.autor.id === YO.id, vid = videoPropio || r.video;
   lvActual = id;
   $('#live').innerHTML = `<div class="lv"><div class="scene" style="background:radial-gradient(120% 80% at 50% 30%,#13284A,#040D1A 70%)"><div class="big" id="lvAviso">${vid ? 'Conectando…' : esc(l.titulo)}</div></div><video id="lvVideo" playsinline autoplay ${mio ? 'muted' : ''}></video><video id="lvRival" playsinline autoplay></video><div class="lvguests" id="lvGuests"></div>
-  <div class="lvtop">${av(l.autor, 's')}<div class="grow"><b>${esc(l.autor.u)}</b><div class="mini" id="lvVis">👁 ${fmt(l.espectadores)}</div></div><span class="lvbadge">LIVE</span><button class="ico" data-lx aria-label="${mio ? 'Terminar' : 'Salir'}">✕</button></div>
+  <div class="lvtop">${av(l.autor, 's')}<div class="grow"><b>${esc(l.autor.u)}</b><div class="mini" id="lvVis">👁 ${fmt(l.espectadores)}</div>${mio ? '<div class="mini lvest" id="lvEstado">Conectando…</div>' : ''}</div><span class="lvbadge">LIVE</span>${mio ? '<button class="btn-fin" data-lfin aria-label="Terminar el LIVE">■ Terminar</button>' : '<button class="ico lvx" data-lx aria-label="Salir">✕</button>'}</div>
   ${l.producto ? `<button class="prod" data-prod="${esc(l.producto.id)}" style="position:absolute;left:12px;top:70px;z-index:3">🛍 ${esc(l.producto.nombre)} · <b>${pesos(l.producto.precio)}</b></button>` : ''}
-  <div id="lvBat"></div><div id="lvEnc"></div>
-  <div class="lvpanel">${mio ? '<button data-lenc aria-label="Encuesta" title="Encuesta">📊</button><button data-linv aria-label="Invitados" title="Invitados">👥</button><button data-lbat aria-label="Batalla" title="Batalla">⚔</button>' : '<button data-luni aria-label="Pedir unirme" title="Pedir unirme">🙋</button>'}</div>
+  <div id="lvBat"></div><div id="lvEnc"></div>${mio ? '<div class="efectos lvefx" id="lvEf" style="display:none"></div>' : ''}
+  <div class="lvpanel">${mio ? '<button data-lefx aria-label="Filtros y efectos" title="Filtros y efectos">✨</button><button data-lenc aria-label="Encuesta" title="Encuesta">📊</button><button data-linv aria-label="Invitados" title="Invitados">👥</button><button data-lbat aria-label="Batalla" title="Batalla">⚔</button>' : '<button data-luni aria-label="Pedir unirme" title="Pedir unirme">🙋</button>'}</div>
   <div class="lvchat" id="lvChat"></div>
   <form class="lvbar" id="lvF"><input id="lvT" placeholder="Escriba un comentario…" maxlength="200" aria-label="Comentario en vivo">${mio ? '' : '<button type="button" class="btn ghost" data-lg aria-label="Regalo">🎁</button>'}<button type="button" class="btn ghost" data-lh aria-label="Me gusta">♥</button></form></div>`;
   go('live');
@@ -539,6 +539,8 @@ const entrarLive = intenta(async (id, videoPropio) => {
   clearInterval(lvPoll); leer(); lvPoll = setInterval(leer, 2500);
   $('#lvF').onsubmit = intenta(async e => { e.preventDefault(); if (necesitaCuenta()) return; const t = $('#lvT').value.trim(); if (!t) return; $('#lvT').value = ''; await api(`/api/live/${id}/chat`, { texto: t }); leer(); });
   $('#live').onclick = intenta(async e => {
+    if (e.target.closest('[data-lfin]')) { abrir(`<h3>¿Terminar el LIVE?</h3><p style="text-align:center">La transmisión se cierra para todos los que la están viendo.</p><div class="row"><button class="btn ghost grow" id="finNo">Seguir en vivo</button><button class="btn grow" id="finSi" style="background:#E5484D">Terminar</button></div>`);
+      $('#finNo').onclick = cerrar; $('#finSi').onclick = intenta(async () => { cerrar(); await api(`/api/live/${id}/terminar`, {}); toast('LIVE terminado'); go(prev); }); return; }
     if (e.target.closest('[data-lx]')) { if (mio) { await api(`/api/live/${id}/terminar`, {}); toast('LIVE terminado'); } go(prev); }
     if (e.target.closest('[data-lg]')) abrirRegalo(l.autor, { live: id }, () => leer());
     const vt = e.target.closest('[data-voto]'); if (vt && ext.encuesta) { if (necesitaCuenta()) return; await api(`/api/encuestas/${ext.encuesta.id}/votar`, { opcion: +vt.dataset.voto }); return leer(); }
@@ -552,6 +554,7 @@ const entrarLive = intenta(async (id, videoPropio) => {
       sh.onclick = intenta(async ev => { const a = ev.target.closest('[data-iac]'), n = ev.target.closest('[data-ino]'); if (a || n) { await api(`/api/live/${id}/invitados/${(a || n).dataset[a ? 'iac' : 'ino']}`, { aceptar: !!a }); cerrar(); toast(a ? 'Invitado aceptado' : 'Invitado quitado'); leer(); } }); }
     if (e.target.closest('[data-lbat]')) { abrir(`<h3>Batalla en LIVE</h3><p class="mini">Rete a alguien que esté en LIVE ahora. Durante 5 minutos, gana quien reciba más regalos.</p><form id="fBat" class="row"><input id="bR" placeholder="@usuario" aria-label="Usuario a retar"><button class="btn">Retar</button></form>`);
       $('#fBat').onsubmit = intenta(async ev => { ev.preventDefault(); await api(`/api/live/${id}/batalla`, { rival: $('#bR').value.trim() }); cerrar(); toast('Reto enviado'); leer(); }); }
+    if (e.target.closest('[data-lefx]')) { const b = $('#lvEf'); b.style.display = b.style.display === 'none' ? 'flex' : 'none'; pintarEfectosLive(); return; }
     if (e.target.closest('[data-lh]')) { const h = document.createElement('span'); h.className = 'pop'; h.textContent = '♥'; h.style.right = '20px'; h.style.bottom = '70px'; h.style.fontSize = '40px'; $('#live .lv').appendChild(h); setTimeout(() => h.remove(), 800); }
   });
   /* video: anfitrión en grande, invitados en recuadros, rival de la batalla a la mitad */
@@ -569,6 +572,37 @@ const entrarLive = intenta(async (id, videoPropio) => {
     return sala;
   }
   let publicando = false, cambiando = false, rivalDe = null;
+  /* estado de transmisión del anfitrión: en vivo, micrófono y conexión */
+  function estadoHost(sala) {
+    const LK = window.LivekitClient; let calidad = 'buena';
+    sala.on(LK.RoomEvent.ConnectionQualityChanged, (q, p) => { if (p && p.isLocal) calidad = q; });
+    clearInterval(lvEstadoT); lvEstadoT = setInterval(() => {
+      const e = $('#lvEstado'); if (!e) return clearInterval(lvEstadoT);
+      const lp = sala.localParticipant, conectado = sala.state === 'connected';
+      const vid = [...lp.videoTrackPublications.values()].some(x => x.track && !x.isMuted), aud = [...lp.audioTrackPublications.values()].find(x => x.track);
+      const nivel = aud && !aud.isMuted ? Math.min(5, Math.round((lp.audioLevel || 0) * 14)) : 0;
+      const barras = [1, 2, 3, 4, 5].map(i => `<i style="height:${4 + i * 2}px;background:${i <= nivel ? '#3DDC97' : '#ffffff40'}"></i>`).join('');
+      e.innerHTML = !conectado ? '<b style="color:#FFC24D">● Reconectando…</b>' : `<b style="color:#3DDC97">● Transmitiendo</b> ${vid ? '· 🎥' : '· <span style="color:#FF8A8A">sin cámara</span>'} · 🎙 <span class="nivel">${barras}</span>${aud && aud.isMuted ? ' <span style="color:#FF8A8A">silenciado</span>' : ''}${calidad === 'poor' ? ' · <span style="color:#FFC24D">señal débil</span>' : ''}`;
+    }, 300);
+  }
+  /* filtros y efectos en vivo: la cámara pasa por un lienzo y eso es lo que ven todos */
+  const lvLook = { ...LOOK0 }; let lvCam = null, lvLienzo = null, lvLazo = null, lvVidEl = null;
+  async function aplicarEfectoLive() {
+    const pub = lvSala && [...lvSala.localParticipant.videoTrackPublications.values()][0]; if (!pub || !pub.track) return toast('Primero debe estar transmitiendo');
+    const sinNada = !lookActivo(lvLook);
+    if (!lvCam) lvCam = pub.track.mediaStreamTrack.clone();
+    cancelAnimationFrame(lvLazo);
+    if (sinNada) { await pub.track.replaceTrack(lvCam.clone(), true); pub.track.attach($('#lvVideo')); return; }
+    if (!lvVidEl) { lvVidEl = document.createElement('video'); lvVidEl.muted = true; lvVidEl.playsInline = true; lvVidEl.srcObject = new MediaStream([lvCam]); await lvVidEl.play().catch(() => {}); }
+    if (!lvLienzo) { lvLienzo = document.createElement('canvas'); }
+    const ctx = lvLienzo.getContext('2d');
+    const paso = () => { if (lvVidEl.videoWidth) { if (lvLienzo.width !== lvVidEl.videoWidth) { lvLienzo.width = lvVidEl.videoWidth; lvLienzo.height = lvVidEl.videoHeight; } try { dibujarEfecto(ctx, lvVidEl, lvLienzo.width, lvLienzo.height, performance.now(), lvLook, false); } catch (e) {} } lvLazo = requestAnimationFrame(paso); };
+    paso();
+    const t = lvLienzo.captureStream(30).getVideoTracks()[0];
+    await pub.track.replaceTrack(t, true); pub.track.attach($('#lvVideo'));
+  }
+  function pintarEfectosLive() { const b = $('#lvEf'); if (!b) return; b.className = 'lookp lvefx'; panelLook(b, lvLook, () => aplicarEfectoLive().catch(() => {})); }
+
   async function revisarVideo() {
     if (!vid || cambiando || lvActual !== id) return;
     try {
@@ -583,13 +617,13 @@ const entrarLive = intenta(async (id, videoPropio) => {
     } catch (e) { } finally { cambiando = false; }
   }
   if (vid) {
-    try { lvSala = await conectar(vid, mio); }
+    try { lvSala = await conectar(vid, mio); if (mio) estadoHost(lvSala); }
     catch (e) { aviso(mio ? (window.isSecureContext && navigator.mediaDevices ? 'Permita la cámara y el micrófono para transmitir' : 'Abra Yeetzo en https://yeetzo.com para usar la cámara') : 'No se pudo conectar el video'); }
   } else if (mio) {
     try { const st = await navigator.mediaDevices.getUserMedia({ video: true, audio: false }); if (lvActual !== id) { st.getTracks().forEach(t => t.stop()); return; } $('#lvVideo').srcObject = st; $('#lvVideo')._st = st; $('#lvAviso').textContent = ''; toast('El video en vivo se activa al conectar el servicio de transmisión. El chat y los regalos ya funcionan.'); } catch (e) {}
   }
 });
-function salirLive() { clearInterval(lvPoll); if (lvSala) { lvSala.disconnect(); lvSala = null; } if (lvRivalSala) { lvRivalSala.disconnect(); lvRivalSala = null; } const v = $('#lvVideo'); if (v && v._st) v._st.getTracks().forEach(t => t.stop()); lvActual = null; }
+function salirLive() { clearInterval(lvPoll); clearInterval(lvEstadoT); if (lvSala) { lvSala.disconnect(); lvSala = null; } if (lvRivalSala) { lvRivalSala.disconnect(); lvRivalSala = null; } const v = $('#lvVideo'); if (v && v._st) v._st.getTracks().forEach(t => t.stop()); lvActual = null; }
 
 /* ---------- Tienda ---------- */
 let carrito = []; try { carrito = JSON.parse(lee('zk_car') || '[]'); } catch (e) {}
@@ -723,8 +757,17 @@ function portada(src, t) {
     v.onerror = () => ok(null); setTimeout(() => ok(null), 8000); });
 }
 /* cámara del celular o del computador, con efectos y subtítulos automáticos */
-let camSt = null, camRec = null, camFrente = 'user', camT0 = 0, camTimer = null, camEf = 'ninguno', camLoop = null, camVoz = null, camSubs = [];
-const EFECTOS = [['ninguno', '🚫', 'Sin efecto'], ['gafas', '😎', 'Gafas'], ['orejas', '🐶', 'Orejitas'], ['corona', '👑', 'Corona'], ['corazones', '😍', 'Corazones'], ['borroso', '🌫', 'Fondo borroso']];
+let camSt = null, camRec = null, camFrente = 'user', camT0 = 0, camTimer = null, camLoop = null, camVoz = null, camSubs = [];
+const EFECTOS = [['ninguno', '🚫', 'Sin efecto'], ['gafas', '😎', 'Gafas'], ['orejas', '🐶', 'Perrito'], ['gato', '🐱', 'Gatico'], ['conejo', '🐰', 'Conejo'], ['bigote', '🥸', 'Bigote'], ['corona', '👑', 'Corona'], ['corazones', '😍', 'Corazones'], ['brillos', '✨', 'Brillos'], ['borroso', '🌫', 'Fondo borroso']];
+const FILTROS_CAM = [['', 'Normal'], ['sepia(.3) saturate(1.3) brightness(1.05)', 'Cálido'], ['hue-rotate(12deg) saturate(1.15) brightness(1.05)', 'Frío'], ['brightness(1.18) contrast(1.05) saturate(1.1)', 'Brillo'], ['saturate(1.5) contrast(1.1)', 'Vivo'], ['contrast(1.25) saturate(.9)', 'Cine'], ['sepia(.6) contrast(1.1) brightness(.95)', 'Retro'], ['grayscale(1) contrast(1.1)', 'B/N']];
+const BELLEZA = [[0, 'Natural'], [1, 'Suave'], [2, 'Media'], [3, 'Alta']];
+const LABIALES = [['', 'Sin'], ['#B3123A', 'Rojo'], ['#C2185B', 'Fucsia'], ['#7B1E3A', 'Vino'], ['#E57373', 'Coral'], ['#A0522D', 'Nude']];
+const SOMBRAS = [['', 'Sin'], ['#5D4037', 'Café'], ['#6A1B9A', 'Morada'], ['#1E3A8A', 'Azul'], ['#C9A227', 'Dorada']];
+const LOOK0 = { ef: 'ninguno', fil: '', bel: 0, lab: '', rub: 0, som: '' };
+let camLook = { ...LOOK0 };
+const CARA_EF = ['gafas', 'orejas', 'gato', 'conejo', 'bigote', 'corona', 'corazones', 'brillos'];
+const lookActivo = L => L.ef !== 'ninguno' || !!L.fil || L.bel > 0 || !!L.lab || L.rub > 0 || !!L.som;
+const usaCara = L => L.bel > 0 || !!L.lab || L.rub > 0 || !!L.som || CARA_EF.includes(L.ef);
 let faceLm = null, segm = null;
 async function cargarVision(cual) {
   const V = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
@@ -732,41 +775,85 @@ async function cargarVision(cual) {
   if (cual === 'cara' && !faceLm) faceLm = await V.FaceLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task', delegate: 'GPU' }, runningMode: 'VIDEO', numFaces: 2 });
   if (cual === 'fondo' && !segm) segm = await V.ImageSegmenter.createFromOptions(fs, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite', delegate: 'GPU' }, runningMode: 'VIDEO', outputCategoryMask: true });
 }
-function dibujarEfecto(ctx, v, W, H, t) {
-  ctx.save(); if (camFrente === 'user') { ctx.translate(W, 0); ctx.scale(-1, 1); }
-  if (camEf === 'borroso' && segm) {
-    const r = segm.segmentForVideo(v, t); const m = r.categoryMask; ctx.filter = 'blur(14px)'; ctx.drawImage(v, 0, 0, W, H); ctx.filter = 'none';
+const OVALO = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109];
+const LABIO_EXT = [61, 185, 40, 39, 37, 0, 267, 269, 270, 409, 291, 375, 321, 405, 314, 17, 84, 181, 91, 146];
+const LABIO_INT = [78, 191, 80, 81, 82, 13, 312, 311, 310, 415, 308, 324, 318, 402, 317, 14, 87, 178, 88, 95];
+const PARPADO = [[[33, 246, 161, 160, 159, 158, 157, 173, 133], [70, 63, 105, 66, 107]], [[263, 466, 388, 387, 386, 385, 384, 398, 362], [300, 293, 334, 296, 336]]];
+const OJOS = [[33, 160, 158, 133, 153, 144], [263, 387, 385, 362, 380, 373]];
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; };
+/* dibuja un cuadro con belleza, maquillaje, efecto y filtro (sirve para grabar y para LIVE) */
+function dibujarEfecto(ctx, v, W, H, t, L = camLook, espejo = camFrente === 'user') {
+  const fil = [L.fil, L.bel ? `brightness(${1 + .035 * L.bel}) saturate(${1 + .04 * L.bel})` : ''].filter(Boolean).join(' ') || 'none';
+  ctx.save(); if (espejo) { ctx.translate(W, 0); ctx.scale(-1, 1); }
+  if (L.ef === 'borroso' && segm) {
+    const r = segm.segmentForVideo(v, t); const m = r.categoryMask; ctx.filter = 'blur(14px) ' + (fil === 'none' ? '' : fil); ctx.drawImage(v, 0, 0, W, H); ctx.filter = 'none';
     if (m) { const mw = m.width, mh = m.height, d = m.getAsUint8Array(); const tmp = dibujarEfecto._c || (dibujarEfecto._c = document.createElement('canvas')); tmp.width = mw; tmp.height = mh; const tc = tmp.getContext('2d'); const img = tc.createImageData(mw, mh); for (let i = 0; i < d.length; i++) { img.data[i * 4 + 3] = d[i] ? 0 : 255; } tc.putImageData(img, 0, 0);
-      const pc = dibujarEfecto._p || (dibujarEfecto._p = document.createElement('canvas')); pc.width = W; pc.height = H; const p2 = pc.getContext('2d'); p2.drawImage(v, 0, 0, W, H); p2.globalCompositeOperation = 'destination-in'; p2.drawImage(tmp, 0, 0, W, H); p2.globalCompositeOperation = 'source-over'; ctx.drawImage(pc, 0, 0); m.close(); }
-  } else ctx.drawImage(v, 0, 0, W, H);
-  if (faceLm && ['gafas', 'orejas', 'corona', 'corazones'].includes(camEf)) {
+      const pc = dibujarEfecto._p || (dibujarEfecto._p = document.createElement('canvas')); pc.width = W; pc.height = H; const p2 = pc.getContext('2d'); p2.filter = fil; p2.drawImage(v, 0, 0, W, H); p2.filter = 'none'; p2.globalCompositeOperation = 'destination-in'; p2.drawImage(tmp, 0, 0, W, H); p2.globalCompositeOperation = 'source-over'; ctx.drawImage(pc, 0, 0); m.close(); }
+  } else { ctx.filter = fil; ctx.drawImage(v, 0, 0, W, H); ctx.filter = 'none'; }
+  if (faceLm && usaCara(L)) {
     const r = faceLm.detectForVideo(v, t);
     for (const lm of r.faceLandmarks || []) {
-      const P = i => [lm[i].x * W, lm[i].y * H], oi = P(33), od = P(263), fr = P(10), ancho = Math.hypot(od[0] - oi[0], od[1] - oi[1]), ang = Math.atan2(od[1] - oi[1], od[0] - oi[0]);
-      const cx = (oi[0] + od[0]) / 2, cy = (oi[1] + od[1]) / 2;
+      const P = i => [lm[i].x * W, lm[i].y * H], camino = (ids, cerrar = true) => { ids.forEach((k, n) => { const p = P(k); n ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); if (cerrar) ctx.closePath(); };
+      const oi = P(33), od = P(263), fr = P(10), ancho = Math.hypot(od[0] - oi[0], od[1] - oi[1]), ang = Math.atan2(od[1] - oi[1], od[0] - oi[0]);
+      /* belleza: piel más suave e iluminada, sin borrar ojos ni boca */
+      if (L.bel > 0) {
+        ctx.save(); ctx.beginPath(); camino(OVALO); OJOS.forEach(o => camino(o)); camino(LABIO_EXT); ctx.clip('evenodd');
+        ctx.globalAlpha = .18 + .11 * L.bel; ctx.filter = `blur(${Math.max(1, ancho * (.006 + .004 * L.bel))}px) brightness(${1.03 + .02 * L.bel})`; ctx.drawImage(v, 0, 0, W, H); ctx.filter = 'none'; ctx.restore();
+      }
+      /* maquillaje */
+      if (L.som) PARPADO.forEach(([pa, ce]) => { ctx.save(); ctx.beginPath(); const lid = pa.map(P), br = ce.map(P).reverse(); lid.forEach((p, n) => n ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+        br.forEach((q, n) => { const p = lid[Math.round(n / (br.length - 1) * (lid.length - 1))]; ctx.lineTo(p[0] + (q[0] - p[0]) * .55, p[1] + (q[1] - p[1]) * .55); }); ctx.closePath();
+        ctx.filter = `blur(${Math.max(2, ancho * .03)}px)`; ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = rgba(L.som, .55); ctx.fill(); ctx.restore(); });
+      if (L.rub > 0) [50, 280].forEach(k => { const [x, y] = P(k), rr = ancho * .38, g = ctx.createRadialGradient(x, y, 0, x, y, rr); g.addColorStop(0, `rgba(232,96,118,${.22 + .1 * L.rub})`); g.addColorStop(1, 'rgba(232,96,118,0)'); ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rr, 0, 7); ctx.fill(); ctx.restore(); });
+      if (L.lab) { ctx.save(); ctx.beginPath(); camino(LABIO_EXT); camino(LABIO_INT); ctx.filter = `blur(${Math.max(1, ancho * .012)}px)`;
+        ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = rgba(L.lab, .6); ctx.fill('evenodd'); ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = rgba(L.lab, .22); ctx.fill('evenodd'); ctx.restore(); }
+      /* efectos divertidos */
+      const ef = L.ef, cx = (oi[0] + od[0]) / 2, cy = (oi[1] + od[1]) / 2;
       ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      if (camEf === 'gafas') { ctx.fillStyle = '#111'; ctx.strokeStyle = '#111'; ctx.lineWidth = ancho * .08; const rx = ancho * .42, ry = ancho * .3; [-1, 1].forEach(s => { ctx.beginPath(); ctx.ellipse(s * ancho * .5, 0, rx, ry, 0, 0, 7); ctx.fill(); }); ctx.beginPath(); ctx.moveTo(-ancho * .1, -ry * .3); ctx.lineTo(ancho * .1, -ry * .3); ctx.stroke(); ctx.fillStyle = '#fff3'; [-1, 1].forEach(s => { ctx.beginPath(); ctx.ellipse(s * ancho * .5 - rx * .3, -ry * .35, rx * .25, ry * .15, -.4, 0, 7); ctx.fill(); }); }
+      if (ef === 'gafas') { ctx.fillStyle = '#111'; ctx.strokeStyle = '#111'; ctx.lineWidth = ancho * .05; const rx = ancho * .27, ry = ancho * .2, dx = ancho * .33; [-1, 1].forEach(s => { ctx.beginPath(); ctx.ellipse(s * dx, ancho * .02, rx, ry, 0, 0, 7); ctx.fill(); }); ctx.beginPath(); ctx.moveTo(-dx + rx * .9, -ry * .2); ctx.quadraticCurveTo(0, -ry * .6, dx - rx * .9, -ry * .2); ctx.stroke(); ctx.fillStyle = '#fff3'; [-1, 1].forEach(s => { ctx.beginPath(); ctx.ellipse(s * dx - rx * .3, -ry * .3, rx * .25, ry * .15, -.4, 0, 7); ctx.fill(); }); }
       ctx.restore();
       const top = ancho * 1.25; ctx.save(); ctx.translate(fr[0], fr[1]); ctx.rotate(ang); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      if (camEf === 'orejas') { ctx.fillStyle = '#8B5A2B'; [-1, 1].forEach(s => { ctx.beginPath(); ctx.ellipse(s * ancho * .95, -ancho * .35, ancho * .32, ancho * .6, s * .5, 0, 7); ctx.fill(); }); ctx.fillStyle = '#E8A0B0'; [-1, 1].forEach(s => { ctx.beginPath(); ctx.ellipse(s * ancho * .95, -ancho * .3, ancho * .16, ancho * .38, s * .5, 0, 7); ctx.fill(); }); const n = P(1); ctx.restore(); ctx.save(); ctx.fillStyle = '#222'; ctx.beginPath(); ctx.ellipse(n[0], n[1], ancho * .18, ancho * .12, 0, 0, 7); ctx.fill(); }
-      if (camEf === 'corona') { ctx.font = `${top}px serif`; ctx.fillText('👑', 0, -top * .55); }
-      if (camEf === 'corazones') { ctx.font = `${ancho * .5}px serif`; const k = t / 400; for (let i = 0; i < 5; i++) { const a = k + i * 1.256; ctx.fillText('❤', Math.cos(a) * ancho * 1.3, -ancho * .6 + Math.sin(a) * ancho * .35); } }
+      if (ef === 'orejas') { ctx.fillStyle = '#8B5A2B'; [-1, 1].forEach(s => { ctx.beginPath(); ctx.ellipse(s * ancho * .95, -ancho * .35, ancho * .32, ancho * .6, s * .5, 0, 7); ctx.fill(); }); ctx.fillStyle = '#E8A0B0'; [-1, 1].forEach(s => { ctx.beginPath(); ctx.ellipse(s * ancho * .95, -ancho * .3, ancho * .16, ancho * .38, s * .5, 0, 7); ctx.fill(); }); }
+      if (ef === 'gato') [-1, 1].forEach(s => { ctx.fillStyle = '#3A3A3A'; ctx.beginPath(); ctx.moveTo(s * ancho * .3, -ancho * .12); ctx.lineTo(s * ancho * .72, -ancho * .78); ctx.lineTo(s * ancho * .9, -ancho * .02); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#F2A7B8'; ctx.beginPath(); ctx.moveTo(s * ancho * .45, -ancho * .14); ctx.lineTo(s * ancho * .7, -ancho * .58); ctx.lineTo(s * ancho * .8, -ancho * .1); ctx.closePath(); ctx.fill(); });
+      if (ef === 'conejo') [-1, 1].forEach(s => { ctx.fillStyle = '#F5F5F5'; ctx.beginPath(); ctx.ellipse(s * ancho * .45, -ancho * 1.0, ancho * .22, ancho * .85, s * .15, 0, 7); ctx.fill(); ctx.fillStyle = '#F2A7B8'; ctx.beginPath(); ctx.ellipse(s * ancho * .45, -ancho * .95, ancho * .1, ancho * .62, s * .15, 0, 7); ctx.fill(); });
+      if (ef === 'corona') { ctx.font = `${top}px serif`; ctx.fillText('👑', 0, -top * .55); }
+      if (ef === 'corazones' || ef === 'brillos') { ctx.font = `${ancho * .45}px serif`; const k = t / 400; for (let i = 0; i < 6; i++) { const a = k + i * 1.047; ctx.globalAlpha = ef === 'brillos' ? .6 + .4 * Math.sin(k * 3 + i) : 1; ctx.fillText(ef === 'brillos' ? '✨' : '❤', Math.cos(a) * ancho * 1.3, -ancho * .6 + Math.sin(a) * ancho * .35); } ctx.globalAlpha = 1; }
       ctx.restore();
+      if (ef === 'orejas' || ef === 'gato') { const n = P(1); ctx.save(); ctx.fillStyle = ef === 'gato' ? '#F2A7B8' : '#222'; ctx.beginPath(); ctx.ellipse(n[0], n[1], ancho * (ef === 'gato' ? .08 : .13), ancho * (ef === 'gato' ? .06 : .09), ang, 0, 7); ctx.fill();
+        if (ef === 'gato') { ctx.strokeStyle = '#222'; ctx.lineWidth = Math.max(1.5, ancho * .02); ctx.translate(n[0], n[1] + ancho * .12); ctx.rotate(ang); [-1, 1].forEach(s => [-.12, 0, .12].forEach(dy => { ctx.beginPath(); ctx.moveTo(s * ancho * .18, dy * ancho); ctx.lineTo(s * ancho * .75, dy * ancho * 2.2); ctx.stroke(); })); }
+        ctx.restore(); }
+      if (ef === 'bigote') { const a = P(164), nb = P(2); ctx.save(); ctx.translate((a[0] + nb[0]) / 2, (a[1] + nb[1]) / 2); ctx.rotate(ang); ctx.fillStyle = '#2B1B14';
+        [-1, 1].forEach(s => { ctx.beginPath(); ctx.moveTo(0, -ancho * .02); ctx.bezierCurveTo(s * ancho * .2, -ancho * .14, s * ancho * .45, -ancho * .1, s * ancho * .55, ancho * .06); ctx.bezierCurveTo(s * ancho * .4, ancho * .02, s * ancho * .2, ancho * .08, 0, ancho * .04); ctx.fill(); }); ctx.restore(); }
     }
   }
   ctx.restore();
 }
+/* panel de belleza, maquillaje, efectos y filtros (grabar y LIVE) */
+function panelLook(cont, L, alCambiar, bloqueado) {
+  const tab = cont.dataset.tab || 'belleza';
+  const ops = tab === 'belleza' ? BELLEZA.map(([k, n]) => `<button class="pil ${L.bel === k ? 'on' : ''}" data-lk="bel" data-v="${k}">${n}</button>`).join('')
+    : tab === 'maquillaje' ? `<span class="lbl">Labios</span>${LABIALES.map(([c, n]) => `<button class="sw ${L.lab === c ? 'on' : ''}" data-lk="lab" data-v="${c}" title="${n}" aria-label="Labial ${n}" style="background:${c || 'transparent'}">${c ? '' : '∅'}</button>`).join('')}
+       <span class="lbl">Rubor</span><button class="sw ${L.rub ? 'on' : ''}" data-lk="rub" data-v="${L.rub ? 0 : 1}" style="background:#E86076" aria-label="Rubor">${L.rub ? '✓' : ''}</button>
+       <span class="lbl">Ojos</span>${SOMBRAS.map(([c, n]) => `<button class="sw ${L.som === c ? 'on' : ''}" data-lk="som" data-v="${c}" title="${n}" aria-label="Sombra ${n}" style="background:${c || 'transparent'}">${c ? '' : '∅'}</button>`).join('')}`
+    : tab === 'efectos' ? EFECTOS.map(([k, e, n]) => `<button class="em ${L.ef === k ? 'on' : ''}" data-lk="ef" data-v="${k}" title="${n}" aria-label="${n}">${e}</button>`).join('')
+    : FILTROS_CAM.map(([f, n]) => `<button class="pil ${L.fil === f ? 'on' : ''}" data-lk="fil" data-v="${esc(f)}">${n}</button>`).join('');
+  cont.innerHTML = `<div class="lookt">${[['belleza', '✨ Belleza'], ['maquillaje', '💄 Maquillaje'], ['efectos', '😎 Efectos'], ['filtros', '🎨 Filtros']].map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-lt="${k}">${n}</button>`).join('')}</div><div class="looko">${ops}</div>`;
+  cont.onclick = async e => {
+    const t = e.target.closest('[data-lt]'); if (t) { cont.dataset.tab = t.dataset.lt; return panelLook(cont, L, alCambiar, bloqueado); }
+    const b = e.target.closest('[data-lk]'); if (!b || (bloqueado && bloqueado())) return;
+    const k = b.dataset.lk, v = b.dataset.v, nuevo = { ...L, [k]: k === 'bel' || k === 'rub' ? +v : v };
+    if (usaCara(nuevo) && !faceLm || nuevo.ef === 'borroso' && !segm) { toast('Cargando…'); try { if (usaCara(nuevo)) await cargarVision('cara'); if (nuevo.ef === 'borroso') await cargarVision('fondo'); } catch (er) { return toast('Este equipo no pudo cargar esta opción.'); } }
+    Object.assign(L, nuevo); panelLook(cont, L, alCambiar, bloqueado); alCambiar();
+  };
+}
 function lazoCamara() {
   const v = $('#camV'), c = $('#camC'); cancelAnimationFrame(camLoop);
-  if (camEf === 'ninguno') { c.style.display = 'none'; v.style.display = ''; return; }
+  if (!lookActivo(camLook)) { c.style.display = 'none'; v.style.display = ''; return; }
   c.style.display = ''; v.style.display = 'none';
   const paso = () => { if (v.videoWidth) { if (c.width !== v.videoWidth) { c.width = v.videoWidth; c.height = v.videoHeight; } try { dibujarEfecto(c.getContext('2d'), v, c.width, c.height, performance.now()); } catch (e) {} } camLoop = requestAnimationFrame(paso); };
   paso();
 }
-function pintarEfectos() {
-  $('#camEf').innerHTML = EFECTOS.map(([k, e, n]) => `<button class="${camEf === k ? 'on' : ''}" data-ef="${k}" aria-label="${n}" title="${n}">${e}</button>`).join('');
-  $('#camEf').onclick = async e => { const b = e.target.closest('[data-ef]'); if (!b || camRec) return; const k = b.dataset.ef; if (k !== 'ninguno') { toast('Cargando efecto…'); try { await cargarVision(k === 'borroso' ? 'fondo' : 'cara'); } catch (er) { return toast('Este teléfono no pudo cargar el efecto.'); } } camEf = k; pintarEfectos(); lazoCamara(); };
-}
+function pintarEfectos() { const c = $('#camEf'); c.className = 'lookp'; panelLook(c, camLook, lazoCamara, () => !!camRec); }
 function iniciarVoz() {
   camSubs = []; const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return;
   try { const r = new SR(); r.lang = 'es-CO'; r.continuous = true; r.interimResults = true; let t0 = 0;
@@ -784,7 +871,7 @@ async function abrirCamara(alTerminar) {
     if (!camSt) return;
     if (camRec) { camRec.stop(); return; }
     const tipo = ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
-    const fuente = camEf === 'ninguno' ? camSt : new MediaStream([...$('#camC').captureStream(30).getVideoTracks(), ...camSt.getAudioTracks()]);
+    const fuente = !lookActivo(camLook) ? camSt : new MediaStream([...$('#camC').captureStream(30).getVideoTracks(), ...camSt.getAudioTracks()]);
     const partes = []; camRec = new MediaRecorder(fuente, tipo ? { mimeType: tipo, videoBitsPerSecond: 4e6 } : {});
     camRec.ondataavailable = e => e.data.size && partes.push(e.data);
     camRec.onstop = () => { const m = (camRec.mimeType || 'video/webm').split(';')[0]; const f = new File(partes, 'yeetzo.' + (m.includes('mp4') ? 'mp4' : 'webm'), { type: m }); camRec = null; if (camVoz) { try { camVoz.stop(); } catch (e) {} camVoz = null; } clearInterval(camTimer); $('#camRec').classList.remove('on'); const subs = camSubs.slice(); cerrarCam(); alTerminar(f, subs); };
