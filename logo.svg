@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+<linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4FC3FF"/><stop offset=".55" stop-color="#1866B0"/><stop offset="1" stop-color="#0A2E6B"/></linearGradient>
+<linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B1D3A"/><stop offset="1" stop-color="#040D1A"/></linearGradient>
+<linearGradient id="hot" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF5C8A"/><stop offset="1" stop-color="#FF2E63"/></linearGradient>
+<linearGradient id="cian" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8FCBFF"/><stop offset="1" stop-color="#4FC3FF"/></linearGradient>
+<linearGradient id="brillo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<filter id="sombra" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#000" flood-opacity=".35"/></filter>
+</defs>
+<rect width="512" height="512" rx="116" fill="url(#g2)"/>
+<g opacity=".9"><rect x="70" y="150" width="70" height="16" rx="8" fill="url(#cian)" opacity=".45"/><rect x="50" y="200" width="100" height="16" rx="8" fill="url(#cian)" opacity=".7"/><rect x="80" y="250" width="70" height="16" rx="8" fill="url(#cian)" opacity=".45"/></g>
+<g filter="url(#sombra)" transform="skewX(-12) translate(48 18)">
+<path d="M150 110h88l50 92 50-92h88L312 270v132h-74V270z" fill="url(#cian)"/>
+</g>
+<g transform="translate(418 96) rotate(-45) scale(1.55)"><path d="M-30 -9 H4 V-26 L34 0 L4 26 V9 H-30 Z" fill="url(#hot)"/></g></svg>
