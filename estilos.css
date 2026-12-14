@@ -380,3 +380,10 @@ form.row>.btn,form.row>button{flex:none}
 @keyframes qrb{to{background-position:-200% 0}}
 .qr-pasos{text-align:left;font-size:14px;line-height:1.5;color:var(--soft);padding-left:20px;margin:0 0 8px}
 .qr-pasos li{margin:4px 0}
+
+/* v31: chat del LIVE con botón Enviar y barra arriba sin taparse */
+.lvbar{bottom:calc(14px + env(safe-area-inset-bottom))}
+.lvbar input{flex:1;min-width:0}
+.lvbar .btn{padding:0 12px;min-width:44px;height:44px;display:flex;align-items:center;justify-content:center}
+.lvbar .btn svg{width:22px;height:22px}
+.lvtop{padding-top:calc(12px + env(safe-area-inset-top))}
