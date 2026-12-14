@@ -671,7 +671,7 @@ function pintarCrear() {
    <p class="mini" style="margin:8px 0 4px">Sonido</p><div class="chips"><button class="chip ${!crear.son ? 'on' : ''}" data-s="">Original</button>${crear.son ? `<button class="chip on" data-s="${esc(crear.son)}">♪ ${esc((crear.sonNombre || '').slice(0, 40))}</button>` : ''}<button class="chip" data-elegirson><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg> Elegir sonido</button><button class="chip" data-subirson><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg> Subir mi sonido</button></div><input type="file" id="sonFile" accept="audio/*" hidden>
    ${crear.tipo === 'video' ? `<p class="mini" style="margin:10px 0 4px">Subtítulos ${crear.subs.length ? '(creados al grabar; puede corregirlos)' : '(escriba una frase por línea)'}</p><textarea id="cSubs" rows="3" maxlength="3000" placeholder="Una frase por línea; se reparten a lo largo del video" aria-label="Subtítulos">${esc(crear.subs.map(x => x.txt).join('\n'))}</textarea>` : ''}
    <label class="toggle"><span class="grow">Programar publicación</span><input type="checkbox" class="sw" id="cProgOn" ${crear.prog ? 'checked' : ''}></label><input type="datetime-local" id="cProg" value="${esc(crear.prog)}" style="display:${crear.prog ? '' : 'none'}" aria-label="Fecha y hora">
-   <label class="row" style="margin-top:10px"><span class="grow">Quién puede verlo</span><select id="cPriv" style="width:auto">${[['todos', 'Todos'], ['amigos', 'Amigos'], ['yo', 'Solo yo']].map(([v, n]) => `<option value="${v}" ${crear.priv === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+   <label class="row" style="margin-top:10px"><span class="grow">Quién puede verlo</span><select id="cPriv" style="width:auto">${[['todos', 'Todos'], ['amigos', 'Amigos'], ['yo', 'Solo yo']].map(([v, n]) => `<option value="${v}" ${crear.priv === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label><p class="mini" style="margin:6px 0 0">Si es para «Todos», otras personas y Yeetzo podrán reutilizarlo, también con fines comerciales (<a href="terminos.html" target="_blank" style="color:var(--cl)">términos</a>).</p>
    <label class="toggle"><span class="grow">Permitir comentarios</span><input type="checkbox" class="sw" id="cCom" checked></label>
    <label class="toggle"><span class="grow">Permitir dúo y unir</span><input type="checkbox" class="sw" id="cDuo" checked></label>
   </div>`}
@@ -1096,7 +1096,7 @@ function config() {
   <label class="toggle"><span class="grow">Mostrar subtítulos</span><input type="checkbox" class="sw" id="cSubsG" ${cfgL.subs !== false ? 'checked' : ''}></label>
   <label class="toggle"><span class="grow">Idioma</span>${sel('cIdioma', 'es', [['es', 'Español']])}</label>
   <h3>Reproducción</h3><label class="toggle"><span class="grow">Pasar al siguiente video solo</span><input type="checkbox" class="sw" id="cAuto" ${cfgL.autoscroll ? 'checked' : ''}></label>
-  ${YO.super ? '<h3>Administración</h3><button class="opt" data-mod><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg> Denuncias por revisar</button><button class="opt" data-vadm><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg> Verificaciones por revisar</button><button class="opt" data-tarifa><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .9-3 2s1 1.7 3 2 3 1 3 2.2-1.3 1.8-3 1.8c-1.5 0-2.6-.6-3-1.6M12 6v2M12 16v2"/></svg> Pago a creadores por vistas</button><button class="opt" data-prueba><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg> Pago de prueba de $1.000</button>' : ''}
+  ${YO.super || YO.administrada ? '<h3>Cuentas</h3><button class="opt" data-cuentasadm><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg> Cuentas que administro</button>' : ''}${YO.super ? '<h3>Administración</h3><button class="opt" data-mod><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg> Denuncias por revisar</button><button class="opt" data-vadm><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg> Verificaciones por revisar</button><button class="opt" data-tarifa><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .9-3 2s1 1.7 3 2 3 1 3 2.2-1.3 1.8-3 1.8c-1.5 0-2.6-.6-3-1.6M12 6v2M12 16v2"/></svg> Pago a creadores por vistas</button><button class="opt" data-prueba><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg> Pago de prueba de $1.000</button>' : ''}
   <button class="opt" data-inst><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13M7 11l5 5 5-5M4 21h16"/></svg> Instalar Yeetzo</button>
   <h3>Sus datos</h3><button class="opt" data-datos><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13M7 11l5 5 5-5M4 21h16"/></svg> Descargar mis datos</button><button class="opt" data-desact><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></svg> Desactivar mi cuenta</button><button class="opt" data-elim style="color:#FFB4C2"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg> Eliminar mi cuenta de Yeetzo</button>
   <a class="opt" href="terminos.html" style="color:inherit;text-decoration:none"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></svg> Términos de uso</a><a class="opt" href="privacidad.html" style="color:inherit;text-decoration:none"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Política de privacidad</a>
@@ -1111,13 +1111,14 @@ function config() {
     const r = await api('/api/perfil', body); YO = r.yo; toast('Guardado');
   });
   $('#extra').onclick = intenta(async e => {
-    if (e.target.closest('[data-tiempo],[data-familia],[data-mispromos],[data-mod],[data-verif],[data-vadm]')) atras = config;
+    if (e.target.closest('[data-tiempo],[data-familia],[data-mispromos],[data-mod],[data-verif],[data-vadm],[data-cuentasadm]')) atras = config;
     if (e.target.closest('[data-salir]')) { await api('/api/salir', {}).catch(() => {}); TOK = null; YO = null; guarda('zk_tok', null); go('feed'); renderFeed(); toast('Sesión cerrada'); }
     if (e.target.closest('[data-inst]')) instalar();
     if (e.target.closest('[data-prueba]')) pagarBold(await api('/api/pago-prueba', {}));
     if (e.target.closest('[data-mod]')) moderar();
     if (e.target.closest('[data-verif]')) verificacion();
     if (e.target.closest('[data-vadm]')) revisarVerif();
+    if (e.target.closest('[data-cuentasadm]')) cuentasAdm();
     if (e.target.closest('[data-filtros]')) filtrosPalabras();
     if (e.target.closest('[data-push]')) ajustesPush();
     if (e.target.closest('[data-tiempo]')) tiempoPantalla();
@@ -1333,6 +1334,17 @@ const verificacion = intenta(async () => {
     if (!e.target.closest('[data-vpagar]')) return;
     const tipo = ($('#extra input[name=vplan]:checked') || {}).value;
     pagarBold(await api('/api/verificacion', { tipo, nombre: $('#vNombre').value }));
+  });
+});
+const cuentasAdm = intenta(async () => {
+  const r = await api('/api/admin/cuentas'), todas = [r.principal, ...r.cuentas].filter(Boolean);
+  extra(`${backBar('Cuentas que administro')}<p class="mini" style="margin:0 0 12px">Cuentas de marca que usted maneja desde su cuenta principal, sin otra contraseña.</p>
+    ${todas.map(c => `<div class="card row">${av(c, 's')}<div class="grow"><b>${esc(c.nombre)}</b><div class="mini">@${esc(c.u)}${c.id === r.principal?.id ? ' · principal' : ''}</div></div>${c.id === YO.id ? '<span class="mini">En uso</span>' : `<button class="btn ghost" data-usar="${esc(c.id)}">Usar</button>`}</div>`).join('')}
+    ${YO.super ? `<h3 style="margin-top:22px">Crear cuenta</h3><input id="caNom" placeholder="Nombre (ej. Firmes por la Patria)" maxlength="50"><input id="caU" placeholder="Usuario (ej. firmesporlapatria)" maxlength="24" style="margin-top:8px"><textarea id="caBio" placeholder="Descripción corta" maxlength="80" style="margin-top:8px"></textarea><button class="btn" id="caOk" style="width:100%;margin-top:10px">Crear cuenta</button>` : ''}`);
+  $('#extra').onclick = intenta(async e => {
+    const b = e.target.closest('[data-usar]');
+    if (b) { const t = await api('/api/admin/cuentas/' + b.dataset.usar + '/entrar', {}); TOK = t.token; guarda('zk_tok', TOK); location.reload(); return; }
+    if (e.target.closest('#caOk')) { await api('/api/admin/cuentas', { nombre: $('#caNom').value, u: $('#caU').value, bio: $('#caBio').value }); toast('Cuenta creada'); cuentasAdm(); }
   });
 });
 const revisarVerif = intenta(async () => {

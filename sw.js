@@ -1,6 +1,6 @@
 // Yeetzo: guarda la pantalla para abrir rápido; los videos y datos siempre vienen del servidor
-const C = 'yeetzo-v22';
-const BASE = ['./', 'index.html', 'estilos.css?v=22', 'app.js?v=22', 'icono-192.png', 'manifest.webmanifest'];
+const C = 'yeetzo-v23';
+const BASE = ['./', 'index.html', 'estilos.css?v=23', 'app.js?v=23', 'icono-192.png', 'manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(BASE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
