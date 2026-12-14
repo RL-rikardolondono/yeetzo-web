@@ -153,7 +153,7 @@ function clipHTML(v) {
   ${v.audio_sonido && v.sonidoInfo && v.sonidoInfo.url ? `<audio class="pista" src="${esc(urlVer(v.sonidoInfo.url))}" loop preload="none" data-desde="${+v.sonidoInfo.desde || 0}"></audio>` : ''}
   ${v.subs && v.subs.length ? '<div class="subt" aria-live="off"></div>' : ''}
   ${v.overlay ? `<div class="overlay">${esc(v.overlay)}</div>` : ''}
-  <button class="pill" data-a="sonar" style="position:absolute;top:100px;left:14px;z-index:3">🔇 Sonido</button>
+  <button class="pill" data-a="sonar" style="position:absolute;top:100px;left:14px;z-index:3"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6M16 9l6 6"/></svg> Sonido</button>
   ${cfgL.vel !== 1 ? `<span class="pill speed">${cfgL.vel}x</span>` : ''}
   <div class="meta">
    ${v.promo ? '<span class="tag patro">Patrocinado</span>' : ''}${v.yoRepost ? '<div class="mini" style="color:#fff">↻ Usted lo reposteó</div>' : ''}${v.duo_de ? '<span class="tag lista">Dúo</span>' : ''}${v.union_de ? '<span class="tag lista">Unido</span>' : ''}
@@ -215,7 +215,7 @@ $('#feed').addEventListener('click', e => {
     clip._last = now; return;
   }
   const a = b.dataset.a;
-  if (a === 'sonar') { sonido = !sonido; $$('#feed video, #feed audio').forEach(x => x.muted = true); const vd = clip.querySelector('video'), pa = clip.querySelector('audio.pista'); if (pa) { pa.muted = !sonido; pa.play().catch(() => {}); } else if (vd) vd.muted = !sonido; $$('[data-a="sonar"]').forEach(x => x.textContent = sonido ? '🔊 Sonido' : '🔇 Sonido'); }
+  if (a === 'sonar') { sonido = !sonido; $$('#feed video, #feed audio').forEach(x => x.muted = true); const vd = clip.querySelector('video'), pa = clip.querySelector('audio.pista'); if (pa) { pa.muted = !sonido; pa.play().catch(() => {}); } else if (vd) vd.muted = !sonido; $$('[data-a="sonar"]').forEach(x => x.textContent = sonido ? '<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg> Sonido' : '<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6M16 9l6 6"/></svg> Sonido'); }
   if (a === 'like') like(id);
   if (a === 'save') guardarEn(v);
   if (a === 'seguir') { if (v.mio) return go('perfil'); if (!v.yoSigo) seguir(v.autor.id).then(s => { if (s != null) lista.filter(x => x.autor.id === v.autor.id).forEach(x => reemplazar({ ...x, yoSigo: s })); }); else verPerfil(v.autor.id); }
@@ -234,7 +234,6 @@ document.addEventListener('click', e => {
   const at = e.target.closest('[data-at]'); if (at) { e.preventDefault(); cerrar(); return verPerfil(at.dataset.at); }
   const pf = e.target.closest('[data-perfil]'); if (pf) { cerrar(); return verPerfil(pf.dataset.perfil); }
   const so = e.target.closest('[data-sonido]'); if (so) { cerrar(); return verSonido(so.dataset.sonido); }
-  const pr = e.target.closest('[data-prod]'); if (pr) return verProducto(pr.dataset.prod);
   const vv = e.target.closest('[data-ver]'); if (vv) { cerrar(); return verVideo(vv.dataset.ver); }
   if (e.target.closest('[data-back]')) { const f = atras; atras = null; f ? f() : go(prev); }
 });
@@ -247,11 +246,11 @@ function abrirOpciones(v) {
   <div class="row" style="justify-content:space-between"><span>Velocidad</span><div class="chips" style="margin:0">${[0.5, 1, 1.5, 2].map(x => `<button class="chip ${cfgL.vel === x ? 'on' : ''}" data-vel="${x}">${x}x</button>`).join('')}</div></div>
   <label class="toggle"><span class="grow">Pasar al siguiente video solo</span><input type="checkbox" class="sw" id="oAuto" ${cfgL.autoscroll ? 'checked' : ''}></label>
   ${v.subs && v.subs.length ? `<label class="toggle"><span class="grow">Subtítulos</span><input type="checkbox" class="sw" id="oSubs" ${cfgL.subs !== false ? 'checked' : ''}></label>` : ''}
-  <button class="opt" data-o="noint">🚫 No me interesa</button><button class="opt" data-o="guardar">▤ Guardar en una colección</button>
-  ${v.tipo === 'video' ? `<button class="opt" data-o="usar">♪ Usar este sonido</button>${v.descargable || v.mio ? '<button class="opt" data-o="desc">⬇ Descargar con marca Yeetzo</button>' : ''}` : ''}
-  ${v.mio && v.priv === 'todos' ? '<button class="opt" data-o="promo">🚀 Promocionar este video</button>' : ''}
-  ${v.promo ? `<button class="opt" data-o="silen">🔕 No mostrar anuncios de @${esc(v.autor.u)}</button>` : ''}<button class="opt" data-o="den">⚑ Denunciar</button>
-  ${v.mio ? '<button class="opt" data-o="borrar">🗑 Eliminar mi video</button>' : `<button class="opt" data-o="bloq">⛔ Bloquear a @${esc(v.autor.u)}</button>`}`);
+  <button class="opt" data-o="noint"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg> No me interesa</button><button class="opt" data-o="guardar"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg> Guardar en una colección</button>
+  ${v.tipo === 'video' ? `<button class="opt" data-o="usar"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg> Usar este sonido</button>${v.descargable || v.mio ? '<button class="opt" data-o="desc"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13M7 11l5 5 5-5M4 21h16"/></svg> Descargar con marca Yeetzo</button>' : ''}` : ''}
+  ${v.mio && v.priv === 'todos' ? '<button class="opt" data-o="promo"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg> Promocionar este video</button>' : ''}
+  ${v.promo ? `<button class="opt" data-o="silen"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.7 3.6A6 6 0 0 1 18 8c0 3.5.8 5.6 1.6 7M6 8c0 7-3 9-3 9h11"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0M3 3l18 18"/></svg> No mostrar anuncios de @${esc(v.autor.u)}</button>` : ''}<button class="opt" data-o="den"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg> Denunciar</button>
+  ${v.mio ? '<button class="opt" data-o="borrar"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg> Eliminar mi video</button>' : `<button class="opt" data-o="bloq"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg> Bloquear a @${esc(v.autor.u)}</button>`}`);
   sh.onclick = intenta(async e => {
     const x = e.target.closest('[data-vel]'); if (x) { cfgL.vel = +x.dataset.vel; guardaCfg(); $$('#sheet [data-vel]').forEach(c => c.classList.toggle('on', c === x)); $$('#feed video').forEach(y => y.playbackRate = cfgL.vel); return; }
     const o = e.target.closest('[data-o]'); if (!o) return; const w = o.dataset.o;
@@ -277,7 +276,7 @@ function guardarEn(v, forzar) {
   if (!v || necesitaCuenta()) return;
   if (v.yoGuardo && !forzar) { api(`/api/videos/${v.id}/guardar`, {}).then(() => { reemplazar({ ...v, yoGuardo: false }); toast('Quitado de favoritos'); }).catch(e => toast(e.message)); return; }
   const cols = [...new Set(['Favoritos', ...(JSON.parse(lee('zk_cols') || '[]'))])];
-  abrir(`<h3>Guardar en favoritos</h3>${cols.map(n => `<button class="opt" data-col="${esc(n)}">▤ ${esc(n)}</button>`).join('')}
+  abrir(`<h3>Guardar en favoritos</h3>${cols.map(n => `<button class="opt" data-col="${esc(n)}"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg> ${esc(n)}</button>`).join('')}
   <form id="fCol" class="row" style="margin-top:10px"><input id="nCol" placeholder="Nueva colección" maxlength="40" aria-label="Nueva colección"><button class="btn">Crear</button></form>`);
   const g = intenta(async n => { await api(`/api/videos/${v.id}/guardar`, { coleccion: n }); cerrar(); reemplazar({ ...v, yoGuardo: true }); toast('Guardado en «' + n + '»'); });
   sh.onclick = e => { const c = e.target.closest('[data-col]'); if (c) g(c.dataset.col); };
@@ -356,11 +355,11 @@ function abrirShare(v) {
   abrir(`<h3>Compartir</h3>
   <div class="share">
    <button data-s="rep"><i>${v.yoRepost ? '✓' : '↻'}</i>${v.yoRepost ? 'Quitar repost' : 'Repostear'}</button>
-   ${v.duo ? '<button data-s="duo"><i>◫</i>Dúo</button><button data-s="unir"><i>✂</i>Unir</button>' : ''}
-   <button data-s="copiar"><i>🔗</i>Copiar enlace</button>
-   <button data-s="dm"><i>✉</i>Enviar</button>
-   <a href="https://vokkia.com/?compartir=${encodeURIComponent(link)}" target="_blank" rel="noopener" data-s="fuera" style="display:flex;flex-direction:column;align-items:center;gap:6px;color:inherit;text-decoration:none"><i style="width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:22px;background:var(--sur2);border:1px solid var(--line)">💬</i>Vokkia</a>
-   <a href="https://skyfanz.com/?compartir=${encodeURIComponent(link)}" target="_blank" rel="noopener" data-s="fuera" style="display:flex;flex-direction:column;align-items:center;gap:6px;color:inherit;text-decoration:none"><i style="width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:22px;background:var(--sur2);border:1px solid var(--line)">✦</i>SkyFanz</a>
+   ${v.duo ? '<button data-s="duo"><i><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="16" rx="2"/><rect x="13" y="4" width="8" height="16" rx="2"/></svg></i>Dúo</button><button data-s="unir"><i><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg></i>Unir</button>' : ''}
+   <button data-s="copiar"><i><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></i>Copiar enlace</button>
+   <button data-s="dm"><i><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></i>Enviar</button>
+   <a href="https://vokkia.com/?compartir=${encodeURIComponent(link)}" target="_blank" rel="noopener" data-s="fuera" style="display:flex;flex-direction:column;align-items:center;gap:6px;color:inherit;text-decoration:none"><i style="width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:22px;background:var(--sur2);border:1px solid var(--line)"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z"/></svg></i>Vokkia</a>
+   <a href="https://skyfanz.com/?compartir=${encodeURIComponent(link)}" target="_blank" rel="noopener" data-s="fuera" style="display:flex;flex-direction:column;align-items:center;gap:6px;color:inherit;text-decoration:none"><i style="width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:22px;background:var(--sur2);border:1px solid var(--line)"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/></svg></i>SkyFanz</a>
   </div>`);
   sh.onclick = intenta(async e => {
     const b = e.target.closest('[data-s]'); if (!b) return; const s = b.dataset.s;
@@ -435,7 +434,7 @@ async function pintarBuscar() {
   const cu = $('#bCuerpo');
   if (!bq) {
     const t = await api('/api/tendencias').catch(() => ({ etiquetas: [] }));
-    cu.innerHTML = `${hist.length ? `<h3>Recientes <button class="mini" style="float:right" data-borrah>Borrar todo</button></h3><div class="chips" style="flex-wrap:wrap">${hist.map(h => `<button class="chip" data-q="${esc(h)}">🕘 ${esc(h)}</button>`).join('')}</div>` : ''}
+    cu.innerHTML = `${hist.length ? `<h3>Recientes <button class="mini" style="float:right" data-borrah>Borrar todo</button></h3><div class="chips" style="flex-wrap:wrap">${hist.map(h => `<button class="chip" data-q="${esc(h)}"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> ${esc(h)}</button>`).join('')}</div>` : ''}
     <h3>Tendencias</h3>${t.etiquetas.map((x, i) => `<button class="opt" data-tag="${esc(x.t)}"><b style="color:var(--cl)">${i + 1}</b> #${esc(x.t)}<span class="mini grow" style="text-align:right">${fmt(x.n)} videos</span></button>`).join('') || '<p class="mini">Aún no hay tendencias.</p>'}
     <h3>Sonidos</h3><div id="bSon"><div class="giro"></div></div>`;
     api('/api/sonidos').then(r => { const b = $('#bSon'); if (b) b.innerHTML = r.sonidos.slice(0, 12).map(x => `<button class="opt" data-sonido="${esc(x.id)}"><span class="disc" style="animation:none;width:36px;height:36px"><i style="background:${colDe(x.id)}"></i></span><span class="grow">${esc(x.nombre)}</span><span class="mini">${fmt(x.videos)} videos</span></button>`).join('') || '<p class="mini">Aún no hay sonidos. Suba el suyo al crear un video.</p>'; }).catch(() => {});
@@ -445,7 +444,7 @@ async function pintarBuscar() {
     const U_ = r.usuarios.map(u => `<div class="urow" data-perfil="${esc(u.id)}">${av(u, 's')}<div class="grow"><b>${uname(u)}</b><div class="mini">${esc(u.nombre)} · ${fmt(u.seguidores)} seguidores</div></div></div>`).join('');
     const out = { principal: (U_ ? U_ : '') + (r.videos.length ? '<h3>Videos</h3><div class="grid3">' + r.videos.map(v => tile(v)).join('') + '</div>' : '') || vac, usuarios: U_ || vac,
       videos: r.videos.length ? '<div class="grid3">' + r.videos.map(v => tile(v)).join('') + '</div>' : vac,
-      sonidos: r.sonidos.map(s => `<button class="opt" data-sonido="${s.id}">♪ ${esc(s.nombre)}</button>`).join('') || vac,
+      sonidos: r.sonidos.map(s => `<button class="opt" data-sonido="${s.id}"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg> ${esc(s.nombre)}</button>`).join('') || vac,
       etiquetas: r.etiquetas.map(t => `<button class="opt" data-tag="${esc(t.t)}"># ${esc(t.t)}<span class="mini grow" style="text-align:right">${fmt(t.n)} videos</span></button>`).join('') || vac,
       live: r.lives.map(l => `<button class="opt" data-live="${esc(l.id)}"><span class="tag ad" style="background:var(--hot);color:#fff">LIVE</span>${esc(l.titulo)} · ${uname(l.autor)}</button>`).join('') || vac,
       tienda: vac }[btab];
@@ -465,7 +464,7 @@ const verSonido = intenta(async id => {
   <button class="btn" style="width:100%;margin:14px 0" data-usar>Usar este sonido</button><div class="grid3">${r.videos.map(v => tile(v)).join('')}</div>`);
   let au = null;
   $('#extra').onclick = e => { if (e.target.closest('[data-usar]')) { if (au) au.pause(); crear.son = s.id; crear.sonNombre = s.nombre; go('crear'); }
-    const o = e.target.closest('[data-oir]'); if (o) { if (!au) { au = new Audio(urlVer(s.url)); au.currentTime = +s.desde || 0; } if (au.paused) { au.play().catch(() => {}); o.textContent = '⏸ Pausar'; } else { au.pause(); o.textContent = '▶ Escuchar'; } } };
+    const o = e.target.closest('[data-oir]'); if (o) { if (!au) { au = new Audio(urlVer(s.url)); au.currentTime = +s.desde || 0; } if (au.paused) { au.play().catch(() => {}); o.textContent = '<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></svg> Pausar'; } else { au.pause(); o.textContent = '▶ Escuchar'; } } };
 });
 
 /* ---------- Perfil de otras personas ---------- */
@@ -474,10 +473,10 @@ const verPerfil = intenta(async k => {
   const r = await api('/api/usuarios/' + encodeURIComponent(k)), p = r.perfil;
   let tab = 'videos';
   const pint = () => extra(`${backBar(p.nombre)}<div style="text-align:center"><div style="display:flex;justify-content:center">${av(p, 'l')}</div>
-  <h2 style="margin:10px 0 2px">${uname(p)}</h2><p class="mini" style="margin:0">${esc(p.bio)}</p>${p.link ? `<a class="mini" style="color:var(--cl)" href="${esc(/^https?:/.test(p.link) ? p.link : 'https://' + p.link)}" target="_blank" rel="noopener nofollow">🔗 ${esc(p.link)}</a>` : ''}
+  <h2 style="margin:10px 0 2px">${uname(p)}</h2><p class="mini" style="margin:0">${esc(p.bio)}</p>${p.link ? `<a class="mini" style="color:var(--cl)" href="${esc(/^https?:/.test(p.link) ? p.link : 'https://' + p.link)}" target="_blank" rel="noopener nofollow"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg> ${esc(p.link)}</a>` : ''}
   <div class="row" style="justify-content:center;gap:28px;margin:14px 0"><button data-lst="siguiendo"><b>${fmt(p.siguiendo)}</b><div class="mini">Siguiendo</div></button><button data-lst="seguidores"><b>${fmt(p.seguidores)}</b><div class="mini">Seguidores</div></button><div><b>${fmt(p.likes)}</b><div class="mini">Me gusta</div></div></div>
   <div class="row" style="justify-content:center">${r.bloqueado ? `<button class="btn" data-desbloq>Desbloquear</button>` : `<button class="btn ${r.yoSigo ? 'ghost' : ''}" data-fol>${r.yoSigo ? (r.meSigue ? 'Amigos' : 'Siguiendo') : r.meSigue ? 'Seguir también' : 'Seguir'}</button><button class="btn ghost" data-dm>Mensaje</button>${p.teen ? '' : '<button class="btn ghost" data-reg aria-label="Regalar">🎁</button>'}<button class="btn ghost" data-mas aria-label="Más">⋯</button>`}</div></div>
-  ${r.privada ? vacio('🔒 Esta cuenta es privada. Sígala para ver sus videos.') : `<div class="subtabs"><button class="${tab === 'videos' ? 'on' : ''}" data-pt="videos">Videos</button><button class="${tab === 'reposts' ? 'on' : ''}" data-pt="reposts">Reposts</button><button class="${tab === 'preg' ? 'on' : ''}" data-pt="preg">Preguntas</button></div>
+  ${r.privada ? vacio('<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Esta cuenta es privada. Sígala para ver sus videos.') : `<div class="subtabs"><button class="${tab === 'videos' ? 'on' : ''}" data-pt="videos">Videos</button><button class="${tab === 'reposts' ? 'on' : ''}" data-pt="reposts">Reposts</button><button class="${tab === 'preg' ? 'on' : ''}" data-pt="preg">Preguntas</button></div>
   ${tab === 'preg' ? '<div id="pregCaja"><div class="giro"></div></div>' : `<div class="grid3">${(tab === 'videos' ? r.videos : r.reposts).map(v => tile(v)).join('') || '<p class="mini">Sin videos.</p>'}</div>`}`}`);
   const pint2 = () => { pint(); const c = $('#pregCaja'); if (c) pintarPreguntas(c, p).catch(er => c.innerHTML = vacio(esc(er.message))); };
   pint2();
@@ -487,7 +486,7 @@ const verPerfil = intenta(async k => {
     if (e.target.closest('[data-dm]')) { if (!necesitaCuenta()) abrirChat(p.id); }
     if (e.target.closest('[data-reg]')) abrirRegalo(p, {});
     if (e.target.closest('[data-desbloq]')) { await api(`/api/usuarios/${p.id}/bloquear`, {}); verPerfil(p.id); }
-    if (e.target.closest('[data-mas]')) { abrir(`<h3>${uname(p)}</h3><button class="opt" data-cop>🔗 Copiar enlace del perfil</button><button class="opt" data-bl>⛔ Bloquear</button>`);
+    if (e.target.closest('[data-mas]')) { abrir(`<h3>${uname(p)}</h3><button class="opt" data-cop><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg> Copiar enlace del perfil</button><button class="opt" data-bl><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg> Bloquear</button>`);
       sh.onclick = intenta(async ev => { if (ev.target.closest('[data-cop]')) { try { await navigator.clipboard.writeText(location.origin + location.pathname + '#u=' + p.u); toast('Copiado'); } catch (er) {} cerrar(); }
         if (ev.target.closest('[data-bl]')) { if (necesitaCuenta()) return; await api(`/api/usuarios/${p.id}/bloquear`, {}); cerrar(); toast('Bloqueado'); verPerfil(p.id); } }); }
     const l = e.target.closest('[data-lst]'); if (l) listaSeg(p.id, l.dataset.lst);
@@ -505,7 +504,7 @@ let lvPoll = null, lvSala = null, lvActual = null, lvRivalSala = null, lvEstadoT
 const verLives = intenta(async () => {
   const r = await api('/api/lives');
   extra(`${backBar('LIVE')}<button class="btn" style="width:100%;margin-bottom:12px" data-golive>● Iniciar mi LIVE</button>
-  ${r.lives.length ? `<div class="grid2">${r.lives.map(l => `<button class="pcard" data-live="${esc(l.id)}"><div class="im" style="background:radial-gradient(120% 90% at 50% 20%,#1B3A66,#040D1A 75%);font:800 16px Sora;padding:10px;position:relative"><span class="tag ad" style="background:var(--hot);color:#fff;position:absolute;top:8px;left:8px">LIVE</span>${esc(l.titulo)}</div><div class="t">${uname(l.autor)}<div class="mini">👁 ${fmt(l.espectadores)}</div></div></button>`).join('')}</div>` : vacio('No hay nadie en LIVE ahora mismo.')}`);
+  ${r.lives.length ? `<div class="grid2">${r.lives.map(l => `<button class="pcard" data-live="${esc(l.id)}"><div class="im" style="background:radial-gradient(120% 90% at 50% 20%,#1B3A66,#040D1A 75%);font:800 16px Sora;padding:10px;position:relative"><span class="tag ad" style="background:var(--hot);color:#fff;position:absolute;top:8px;left:8px">LIVE</span>${esc(l.titulo)}</div><div class="t">${uname(l.autor)}<div class="mini"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> ${fmt(l.espectadores)}</div></div></button>`).join('')}</div>` : vacio('No hay nadie en LIVE ahora mismo.')}`);
   $('#extra').onclick = intenta(async e => { const l = e.target.closest('[data-live]'); if (e.target.closest('[data-golive]')) return miLive();
     if (!l) return; const lv = r.lives.find(x => x.id === l.dataset.live);
     if (YO && lv && lv.autor.id === YO.id) { abrir(`<h3>Su LIVE sigue abierto</h3><p style="text-align:center">«${esc(lv.titulo)}»</p><div class="row"><button class="btn ghost grow" id="lvTerm" style="color:#FF8A8A">Terminarlo</button><button class="btn grow" id="lvVolver">Volver a transmitir</button></div>`);
@@ -518,7 +517,7 @@ const entrarLive = intenta(async (id, videoPropio, lookInicial) => {
   const r = await api(`/api/live/${id}/entrar`, {}), l = r.live, mio = YO && l.autor.id === YO.id, vid = videoPropio || r.video;
   lvActual = id;
   $('#live').innerHTML = `<div class="lv"><div class="scene" style="background:radial-gradient(120% 80% at 50% 30%,#13284A,#040D1A 70%)"><div class="big" id="lvAviso">${vid ? 'Conectando…' : esc(l.titulo)}</div></div><video id="lvVideo" playsinline autoplay ${mio ? 'muted' : ''}></video><video id="lvRival" playsinline autoplay></video><div class="lvguests" id="lvGuests"></div>
-  <div class="lvtop">${av(l.autor, 's')}<div class="grow"><b>${esc(l.autor.u)}</b><div class="mini" id="lvVis">👁 ${fmt(l.espectadores)}</div>${mio ? '<div class="mini lvest" id="lvEstado">Conectando…</div>' : ''}</div><span class="lvbadge">LIVE</span>${mio ? '<button class="btn-fin" data-lfin aria-label="Terminar el LIVE">■ Terminar</button>' : '<button class="ico lvx" data-lx aria-label="Salir">✕</button>'}</div>
+  <div class="lvtop">${av(l.autor, 's')}<div class="grow"><b>${esc(l.autor.u)}</b><div class="mini" id="lvVis"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> ${fmt(l.espectadores)}</div>${mio ? '<div class="mini lvest" id="lvEstado">Conectando…</div>' : ''}</div><span class="lvbadge">LIVE</span>${mio ? '<button class="btn-fin" data-lfin aria-label="Terminar el LIVE">■ Terminar</button>' : '<button class="ico lvx" data-lx aria-label="Salir">✕</button>'}</div>
   <div id="lvBat"></div><div id="lvEnc"></div>${mio ? '<div class="efectos lvefx" id="lvEf" style="display:none"></div>' : ''}
   <div class="lvpanel">${mio ? `<button data-lefx aria-label="Belleza y efectos">${ICO.mejorar}<span>Mejorar</span></button><button data-lenc aria-label="Encuesta">${IC('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>')}<span>Encuesta</span></button><button data-linv aria-label="Invitados">${IC('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>')}<span>Invitados</span></button><button data-lbat aria-label="Batalla">${IC('<path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6M16 16l4 4M19 21l2-2"/><path d="M9.5 6.5 14 2h3v3l-4.5 4.5"/><path d="m5 14 4 4M7 17l-3 3M3 19l2 2"/>')}<span>Batalla</span></button>` : `<button data-luni aria-label="Pedir unirme">${IC('<circle cx="10" cy="8" r="3.5"/><path d="M3.5 20a6.5 6.5 0 0 1 13 0"/><path d="M19 8v6M16 11h6"/>')}<span>Unirme</span></button>`}</div>
   <div class="lvchat" id="lvChat"></div>
@@ -532,12 +531,12 @@ const entrarLive = intenta(async (id, videoPropio, lookInicial) => {
     if (e) { const tot = e.opciones.reduce((a, o) => a + o.votos, 0) || 1; eb.innerHTML = `<div class="enc-live"><b>${esc(e.pregunta)}</b>${e.opciones.map((o, i) => `<button data-voto="${i}" style="display:block;width:100%;text-align:left;margin-top:6px"><span class="row"><span class="grow">${e.miVoto === i ? '✓ ' : ''}${esc(o.texto)}</span><span class="mini">${Math.round(o.votos / tot * 100)}%</span></span><span class="barra-enc"><i style="width:${o.votos / tot * 100}%"></i></span></button>`).join('')}${mio ? '<button class="btn sm ghost" data-encx style="margin-top:6px">Cerrar encuesta</button>' : ''}</div>`; } else eb.innerHTML = '';
     const b = ext.batalla;
     if (b) { const yoSoyRetado = mio && b.soyRival && b.estado === 'invitada';
-      if (b.estado === 'invitada') bb.innerHTML = yoSoyRetado ? `<div class="batalla"><b>⚔ @${esc(b.a.autor.u)} lo reta a una batalla de 5 minutos</b><div class="row" style="margin-top:6px"><button class="btn sm" data-bres="1">Aceptar</button><button class="btn sm ghost" data-bres="0">No</button></div></div>` : mio ? `<div class="batalla mini">⚔ Esperando que @${esc(b.b.autor.u)} acepte la batalla…</div>` : '';
+      if (b.estado === 'invitada') bb.innerHTML = yoSoyRetado ? `<div class="batalla"><b><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg> @${esc(b.a.autor.u)} lo reta a una batalla de 5 minutos</b><div class="row" style="margin-top:6px"><button class="btn sm" data-bres="1">Aceptar</button><button class="btn sm ghost" data-bres="0">No</button></div></div>` : mio ? `<div class="batalla mini"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg> Esperando que @${esc(b.b.autor.u)} acepte la batalla…</div>` : '';
       else { const t = b.a.puntos + b.b.puntos || 1, seg = Math.max(0, Math.round((new Date(b.fin) - Date.now()) / 1000));
-        bb.innerHTML = `<div class="batalla"><div class="row mini"><b class="grow">@${esc(b.a.autor.u)} · ${fmt(b.a.puntos)}</b><span>⚔ ${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, '0')}</span><b class="grow" style="text-align:right">${fmt(b.b.puntos)} · @${esc(b.b.autor.u)}</b></div><div class="vs"><i style="width:${b.a.puntos / t * 100 || 50}%"></i><i style="flex:1"></i></div><div class="mini" style="margin-top:4px">Los regalos suman puntos</div></div>`; }
+        bb.innerHTML = `<div class="batalla"><div class="row mini"><b class="grow">@${esc(b.a.autor.u)} · ${fmt(b.a.puntos)}</b><span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg> ${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, '0')}</span><b class="grow" style="text-align:right">${fmt(b.b.puntos)} · @${esc(b.b.autor.u)}</b></div><div class="vs"><i style="width:${b.a.puntos / t * 100 || 50}%"></i><i style="flex:1"></i></div><div class="mini" style="margin-top:4px">Los regalos suman puntos</div></div>`; }
     } else bb.innerHTML = '';
   };
-  const leer = async () => { try { const c = await api(`/api/live/${id}/chat?desde=${desde}`); c.mensajes.forEach(m => { desde = Math.max(desde, m.id); poner(m); }); ext = { encuesta: c.encuesta, invitados: c.invitados || [], batalla: c.batalla, soyInvitado: c.soyInvitado }; pintarExtras(); revisarVideo(); $('#lvVis').textContent = '👁 ' + fmt(c.espectadores); if (!c.activo && !mio) { $('#lvAviso') && ($('#lvAviso').textContent = 'El LIVE terminó'); clearInterval(lvPoll); } } catch (e) {} };
+  const leer = async () => { try { const c = await api(`/api/live/${id}/chat?desde=${desde}`); c.mensajes.forEach(m => { desde = Math.max(desde, m.id); poner(m); }); ext = { encuesta: c.encuesta, invitados: c.invitados || [], batalla: c.batalla, soyInvitado: c.soyInvitado }; pintarExtras(); revisarVideo(); $('#lvVis').textContent = '<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> ' + fmt(c.espectadores); if (!c.activo && !mio) { $('#lvAviso') && ($('#lvAviso').textContent = 'El LIVE terminó'); clearInterval(lvPoll); } } catch (e) {} };
   clearInterval(lvPoll); leer(); lvPoll = setInterval(leer, 2500);
   $('#lvF').onsubmit = intenta(async e => { e.preventDefault(); if (necesitaCuenta()) return; const t = $('#lvT').value.trim(); if (!t) return; $('#lvT').value = ''; await api(`/api/live/${id}/chat`, { texto: t }); leer(); });
   $('#live').onclick = intenta(async e => {
@@ -584,7 +583,7 @@ const entrarLive = intenta(async (id, videoPropio, lookInicial) => {
       const vid = [...lp.videoTrackPublications.values()].some(x => x.track && !x.isMuted), aud = [...lp.audioTrackPublications.values()].find(x => x.track);
       const nivel = aud && !aud.isMuted ? Math.min(5, Math.round((lp.audioLevel || 0) * 14)) : 0;
       const barras = [1, 2, 3, 4, 5].map(i => `<i style="height:${4 + i * 2}px;background:${i <= nivel ? '#3DDC97' : '#ffffff40'}"></i>`).join('');
-      e.innerHTML = !conectado ? '<b style="color:#FFC24D">● Reconectando…</b>' : `<b style="color:#3DDC97">● Transmitiendo</b> ${vid ? '· 🎥' : '· <span style="color:#FF8A8A">sin cámara</span>'} · 🎙 <span class="nivel">${barras}</span>${aud && aud.isMuted ? ' <span style="color:#FF8A8A">silenciado</span>' : ''}${calidad === 'poor' ? ' · <span style="color:#FFC24D">señal débil</span>' : ''}`;
+      e.innerHTML = !conectado ? '<b style="color:#FFC24D">● Reconectando…</b>' : `<b style="color:#3DDC97">● Transmitiendo</b> ${vid ? '· 🎥' : '· <span style="color:#FF8A8A">sin cámara</span>'} · <svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg> <span class="nivel">${barras}</span>${aud && aud.isMuted ? ' <span style="color:#FF8A8A">silenciado</span>' : ''}${calidad === 'poor' ? ' · <span style="color:#FFC24D">señal débil</span>' : ''}`;
     }, 300);
   }
   /* filtros y efectos en vivo: la cámara pasa por un lienzo y eso es lo que ven todos */
@@ -626,45 +625,6 @@ const entrarLive = intenta(async (id, videoPropio, lookInicial) => {
   }
 });
 function salirLive() { clearInterval(lvPoll); clearInterval(lvEstadoT); if (lvSala) { lvSala.disconnect(); lvSala = null; } if (lvRivalSala) { lvRivalSala.disconnect(); lvRivalSala = null; } const v = $('#lvVideo'); if (v && v._st) v._st.getTracks().forEach(t => t.stop()); lvActual = null; }
-
-/* ---------- Tienda ---------- */
-let carrito = []; try { carrito = JSON.parse(lee('zk_car') || '[]'); } catch (e) {}
-const guardaCar = () => guarda('zk_car', JSON.stringify(carrito));
-let PROD = [];
-const pcard = p => `<button class="pcard" data-prod="${esc(p.id)}"><div class="im" style="background:linear-gradient(135deg,${colDe(p.id)})">${p.foto ? `<img src="${esc(urlVer(p.foto))}" alt="" style="width:100%;height:100%;object-fit:cover">` : '🛍'}</div><div class="t">${esc(p.nombre)}<div><b>${pesos(p.precio)}</b></div><div class="mini">${fmt(p.vendidos)} vendidos</div></div></button>`;
-async function pintarTienda() {
-  $('#tienda').innerHTML = '<h2>Tienda</h2><div class="giro"></div>';
-  try { PROD = (await api('/api/productos')).productos; } catch (e) { $('#tienda').innerHTML = '<h2>Tienda</h2>' + vacio(esc(e.message)); return; }
-  const n = carrito.reduce((a, c) => a + c.q, 0);
-  $('#tienda').innerHTML = `<div class="row"><h2 class="grow" style="margin:0">Tienda</h2>${YO && !YO.teen ? '<button class="btn ghost sm" data-vender>Vender</button>' : ''}<button class="btn ghost sm" data-carrito>🛒 ${n}</button></div>
-  <div class="card row" style="background:linear-gradient(120deg,#0B508B,#4A9BE8);border:0"><div class="grow"><b class="ttl" style="font-size:18px">Compre lo que ve en los videos</b><div style="font-size:13px">Pago seguro con Bold</div></div><span style="font-size:40px">🛍</span></div>
-  ${PROD.length ? `<div class="grid2">${PROD.map(pcard).join('')}</div>` : vacio('Aún no hay productos. ¿Tiene algo para vender?')}`;
-  $('#tienda').onclick = e => { if (e.target.closest('[data-carrito]')) verCarrito(); if (e.target.closest('[data-vender]')) vender(); };
-}
-function verProducto(id) {
-  const p = PROD.find(x => x.id === id) || lista.map(v => v.producto).find(x => x && x.id === id);
-  if (!p) { api('/api/productos').then(r => { PROD = r.productos; if (PROD.some(x => x.id === id)) verProducto(id); else toast('Producto no disponible'); }).catch(e => toast(e.message)); return; }
-  abrir(`<div class="pcard" style="border:0"><div class="im" style="background:linear-gradient(135deg,${colDe(p.id)});border-radius:14px;font-size:90px">${p.foto ? `<img src="${esc(urlVer(p.foto))}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:14px">` : '🛍'}</div></div>
-  <h3 style="text-align:left;margin-top:12px">${esc(p.nombre)}</h3><b style="color:var(--gold);font-size:22px">${pesos(p.precio)}</b>${p.vendedor ? `<div class="mini">Vendido por ${uname(p.vendedor)}</div>` : ''}
-  <p>${esc(p.descr || '')}</p><div class="row"><button class="btn ghost grow" data-addc>Agregar al carrito</button><button class="btn grow" data-comprar>Comprar ahora</button></div>`);
-  sh.onclick = e => { const add = () => { const c = carrito.find(x => x.id === id); c ? c.q++ : carrito.push({ id, q: 1, n: p.nombre, p: p.precio }); guardaCar(); };
-    if (e.target.closest('[data-addc]')) { add(); cerrar(); toast('Agregado al carrito'); }
-    if (e.target.closest('[data-comprar]')) { add(); verCarrito(); } };
-}
-function verCarrito() {
-  const tot = carrito.reduce((a, c) => a + c.p * c.q, 0);
-  abrir(`<h3>Carrito</h3>${carrito.map(c => `<div class="urow"><div class="grow">${esc(c.n)}<div><b style="color:var(--gold)">${pesos(c.p)}</b></div></div><button class="btn ghost sm" data-m="${esc(c.id)}">−</button><b>${c.q}</b><button class="btn ghost sm" data-p="${esc(c.id)}">+</button></div>`).join('') || '<p class="mini" style="text-align:center">Su carrito está vacío.</p>'}
-  ${carrito.length ? `<div class="row" style="margin:12px 0"><span class="grow">Total</span><b style="font-size:20px">${pesos(tot)}</b></div><button class="btn" style="width:100%" data-pagar>Pagar con Bold</button>` : ''}`);
-  sh.onclick = intenta(async e => { const m = e.target.closest('[data-m]'), p = e.target.closest('[data-p]');
-    if (m || p) { const c = carrito.find(x => x.id === (m || p).dataset[m ? 'm' : 'p']); c.q += p ? 1 : -1; carrito = carrito.filter(x => x.q > 0); guardaCar(); verCarrito(); }
-    if (e.target.closest('[data-pagar]')) { if (necesitaCuenta()) return; const r = await api('/api/compra', { items: carrito.map(c => ({ id: c.id, q: c.q })) }); carrito = []; guardaCar(); pagarBold(r); } });
-}
-function vender() {
-  abrir(`<h3>Vender un producto</h3><form id="fVen"><input id="vN" placeholder="Nombre del producto" maxlength="80" required><input id="vP" type="number" min="1000" max="9999000" placeholder="Precio en pesos" required style="margin-top:8px"><textarea id="vD" rows="3" placeholder="Descripción" maxlength="500" style="margin-top:8px"></textarea>
-  <label class="btn ghost" style="display:block;text-align:center;margin-top:8px" for="vF">Elegir foto</label><input type="file" id="vF" accept="image/*" hidden><p class="mini" id="vFn"></p><button class="btn" style="width:100%;margin-top:8px">Publicar producto</button></form>`);
-  let foto = null; $('#vF').onchange = e => { foto = e.target.files[0]; $('#vFn').textContent = foto ? foto.name : ''; };
-  $('#fVen').onsubmit = intenta(async e => { e.preventDefault(); let url = null; if (foto) url = await subirArchivo(foto); await api('/api/productos', { nombre: $('#vN').value, precio: +$('#vP').value, descr: $('#vD').value, foto: url }); cerrar(); toast('Producto publicado'); pintarTienda(); });
-}
 
 /* ---------- Subir archivos (directo a la nube) ---------- */
 function subirArchivo(file, alAvance) {
@@ -1050,7 +1010,7 @@ async function pintarBandeja() {
 }
 const abrirChat = intenta(async id => {
   const r = await api('/api/chats/' + id);
-  extra(`${backBar(r.con ? r.con.nombre : 'Mensajes')}<div id="chatBox" style="min-height:50vh">${r.mensajes.map(m => `<div class="msg ${m.yo ? 'yo' : ''}" ${m.video ? `data-ver="${esc(m.video)}" style="cursor:pointer"` : ''}>${m.video ? '🎬 Video compartido' + (m.texto ? '<br>' : '') : ''}${esc(m.texto || '')}</div>`).join('') || '<p class="mini" style="text-align:center">Escriba el primer mensaje</p>'}</div>
+  extra(`${backBar(r.con ? r.con.nombre : 'Mensajes')}<div id="chatBox" style="min-height:50vh">${r.mensajes.map(m => `<div class="msg ${m.yo ? 'yo' : ''}" ${m.video ? `data-ver="${esc(m.video)}" style="cursor:pointer"` : ''}>${m.video ? '<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M3 8l2-5 16 0-2 5M8 3l-2 5M14 3l-2 5"/></svg> Video compartido' + (m.texto ? '<br>' : '') : ''}${esc(m.texto || '')}</div>`).join('') || '<p class="mini" style="text-align:center">Escriba el primer mensaje</p>'}</div>
   ${r.puedo ? `<form id="fChat" class="row" style="position:sticky;bottom:0;background:var(--bg);padding:8px 0"><input id="tChat" placeholder="Mensaje…" maxlength="1000" aria-label="Mensaje" autocomplete="off"><button class="btn">Enviar</button></form>` : '<p class="mini" style="text-align:center">Esta persona solo recibe mensajes de quienes sigue.</p>'}`);
   const f = $('#fChat'); if (f) f.onsubmit = intenta(async e => { e.preventDefault(); const t = $('#tChat').value.trim(); if (!t) return; await api('/api/chats/' + id, { texto: t }); abrirChat(id); });
   $('#extra').scrollTop = 1e6;
@@ -1065,14 +1025,14 @@ async function pintarPerfil() {
   let r, vs;
   try { r = await api('/api/yo'); YO = r.yo; COINS = r.coins; vs = pTab === 'preg' ? { videos: [] } : await api('/api/mis-videos?t=' + pTab); } catch (e) { p.innerHTML = vacio(esc(e.message)); return; }
   const y = YO;
-  p.innerHTML = `<div class="row" style="justify-content:flex-end;gap:6px"><button class="ico" data-studio aria-label="Estadísticas">📊</button><button class="ico" data-cfg aria-label="Configuración">☰</button></div>
+  p.innerHTML = `<div class="row" style="justify-content:flex-end;gap:6px"><button class="ico" data-studio aria-label="Estadísticas"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></button><button class="ico" data-cfg aria-label="Configuración"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div>
   <div style="text-align:center"><div style="display:flex;justify-content:center">${av(y, 'l')}</div>
-  <h2 style="margin:10px 0 0">${uname(y)}</h2><div class="mini">${esc(y.nombre)} ${y.privada ? '· 🔒 privada' : ''}</div>
+  <h2 style="margin:10px 0 0">${uname(y)}</h2><div class="mini">${esc(y.nombre)} ${y.privada ? '· <svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> privada' : ''}</div>
   <div class="row" style="justify-content:center;gap:28px;margin:14px 0"><button data-lst="siguiendo"><b>${fmt(y.siguiendo)}</b><div class="mini">Siguiendo</div></button><button data-lst="seguidores"><b>${fmt(y.seguidores)}</b><div class="mini">Seguidores</div></button><div><b>${fmt(y.likes)}</b><div class="mini">Me gusta</div></div></div>
   <div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn ghost" data-edit>Editar perfil</button><button class="btn ghost" data-wallet><span class="coin"></span> ${(COINS ?? 0).toLocaleString('es-CO')}</button><button class="btn ghost" data-sharep>Compartir perfil</button></div>
-  <p style="margin:12px 0 2px">${esc(y.bio)}</p>${y.link ? `<div class="mini">🔗 ${esc(y.link)}</div>` : ''}</div>
-  <div class="subtabs">${[['mios', 'Videos'], ['reposts', 'Reposts'], ['guardados', 'Favoritos'], ['megusta', 'Me gusta 🔒'], ['preg', 'Preguntas']].map(([k, n]) => `<button class="${pTab === k ? 'on' : ''}" data-p="${k}">${n}</button>`).join('')}</div>
-  ${pTab === 'guardados' && vs.videos.length ? `<div class="chips">${[...new Set(vs.videos.map(v => v.coleccion))].map(n => `<span class="chip">▤ ${esc(n)}</span>`).join('')}</div>` : ''}
+  <p style="margin:12px 0 2px">${esc(y.bio)}</p>${y.link ? `<div class="mini"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg> ${esc(y.link)}</div>` : ''}</div>
+  <div class="subtabs">${[['mios', 'Videos'], ['reposts', 'Reposts'], ['guardados', 'Favoritos'], ['megusta', 'Me gusta <svg class="li" style="width:14px;height:14px" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'], ['preg', 'Preguntas']].map(([k, n]) => `<button class="${pTab === k ? 'on' : ''}" data-p="${k}">${n}</button>`).join('')}</div>
+  ${pTab === 'guardados' && vs.videos.length ? `<div class="chips">${[...new Set(vs.videos.map(v => v.coleccion))].map(n => `<span class="chip"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg> ${esc(n)}</span>`).join('')}</div>` : ''}
   ${pTab === 'preg' ? '<div id="pregCaja"><div class="giro"></div></div>' : `<div class="grid3">${vs.videos.map(v => tile(v) + (v.publicar_en && new Date(v.publicar_en) > new Date() ? '' : '')).join('')}</div>${vs.videos.length ? '' : vacio(pTab === 'mios' ? 'Aún no ha publicado. Toque + para subir su primer video.' : 'Nada por aquí todavía.')}`}
   <p class="firma">Yeetzo · de SkyNet Genesis</p>`;
   const pc = $('#pregCaja'); if (pc) pintarPreguntas(pc, y).catch(er => pc.innerHTML = vacio(esc(er.message)));
@@ -1109,7 +1069,7 @@ const studio = intenta(async () => {
   const r = await api('/api/estudio'), max = Math.max(1, ...r.dias.map(d => d.n)), dn = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
   extra(`${backBar('Estudio del creador')}<div class="grid2"><div class="card"><div class="mini">Visualizaciones (7 días)</div><b style="font-size:24px">${fmt(r.dias.reduce((a, d) => a + d.n, 0))}</b></div><div class="card"><div class="mini">Seguidores nuevos (7 días)</div><b style="font-size:24px">${fmt(r.seguidoresNuevos)}</b></div><div class="card"><div class="mini">Me gusta</div><b style="font-size:24px">${fmt(r.totales.likes)}</b></div><div class="card"><div class="mini">Comentarios</div><b style="font-size:24px">${fmt(r.totales.coms)}</b></div></div>
   <div class="card"><b>Visualizaciones por día</b><div class="bars">${r.dias.map(d => `<div style="height:${Math.max(2, d.n / max * 100)}%" title="${d.n}"><span>${dn[new Date(d.dia + 'T12:00').getDay()]}</span></div>`).join('')}</div></div>
-  <button class="opt" data-prog>💵 Programa de creadores: gane por sus vistas</button><button class="opt" data-mpr>🚀 Mis promociones</button>
+  <button class="opt" data-prog><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .9-3 2s1 1.7 3 2 3 1 3 2.2-1.3 1.8-3 1.8c-1.5 0-2.6-.6-3-1.6M12 6v2M12 16v2"/></svg> Programa de creadores: gane por sus vistas</button><button class="opt" data-mpr><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg> Mis promociones</button>
   <h3>Sus videos más vistos</h3><div class="grid3">${r.top.map(v => tile(v)).join('') || '<p class="mini">Publique su primer video.</p>'}</div>`);
   $('#extra').onclick = e => { if (e.target.closest('[data-prog]')) { atras = studio; programaCreadores(); } if (e.target.closest('[data-mpr]')) { atras = studio; misPromos(); } };
 });
@@ -1122,22 +1082,22 @@ function config() {
   <label class="toggle"><span class="grow">Quién puede escribirme</span>${sel('cfMsg', c.mensajes || 'todos', [['todos', 'Todos'], ['seguidos', 'Quienes sigo'], ['nadie', 'Nadie']])}</label>
   <label class="toggle"><span class="grow">Quién puede hacerme preguntas</span>${sel('cfPreg', c.preguntas || 'todos', [['todos', 'Todos'], ['nadie', 'Nadie']])}</label>
   <label class="toggle"><span class="grow">Permitir descargar mis videos</span><input type="checkbox" class="sw" id="cDesc" ${c.descargas !== 'no' ? 'checked' : ''}></label>
-  <button class="opt" data-bloq>⛔ Cuentas bloqueadas</button>
-  <button class="opt" data-filtros>🔤 Filtrar palabras de videos${(c.filtros || []).length ? ` <span class="mini">(${c.filtros.length})</span>` : ''}</button>
-  <button class="opt" data-verif>${YO.creador ? '👑 Creador de Yeetzo' : YO.verif ? '✓ Cuenta verificada' : '✓ Solicitar verificación'}</button>
-  <h3>Notificaciones</h3><button class="opt" data-push>🔔 Notificaciones del teléfono</button>
-  <h3>Bienestar digital</h3><button class="opt" data-tiempo>⏱ Tiempo en pantalla</button><button class="opt" data-familia>👨‍👧 Control familiar</button>
-  <h3>Anuncios</h3><button class="opt" data-anuncios>📣 Preferencias de anuncios</button><button class="opt" data-mispromos>🚀 Mis promociones</button>
+  <button class="opt" data-bloq><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg> Cuentas bloqueadas</button>
+  <button class="opt" data-filtros><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 9 5l5 15M6 15h6M15 20v-6a3 3 0 0 1 6 0v6M15 17h6"/></svg> Filtrar palabras de videos${(c.filtros || []).length ? ` <span class="mini">(${c.filtros.length})</span>` : ''}</button>
+  <button class="opt" data-verif>${YO.creador ? '<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg> Creador de Yeetzo' : YO.verif ? '<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg> Cuenta verificada' : '<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg> Solicitar verificación'}</button>
+  <h3>Notificaciones</h3><button class="opt" data-push><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg> Notificaciones del teléfono</button>
+  <h3>Bienestar digital</h3><button class="opt" data-tiempo><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M10 2.5h4M12 13.5l3-3"/></svg> Tiempo en pantalla</button><button class="opt" data-familia><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="10" r="2.5"/><path d="M16 20h6a4.5 4.5 0 0 0-5-4.5"/></svg> Control familiar</button>
+  <h3>Anuncios</h3><button class="opt" data-anuncios><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h3l8 5V5L7 10H4a1 1 0 0 0-1 1z"/><path d="M19 9a4 4 0 0 1 0 6"/></svg> Preferencias de anuncios</button><button class="opt" data-mispromos><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg> Mis promociones</button>
   <h3>Accesibilidad e idioma</h3><label class="toggle"><span class="grow">Alto contraste</span><input type="checkbox" class="sw" id="cContraste" ${cfgL.contraste ? 'checked' : ''}></label>
   <label class="toggle"><span class="grow">Letra más grande</span><input type="checkbox" class="sw" id="cLetra" ${cfgL.letra ? 'checked' : ''}></label>
   <label class="toggle"><span class="grow">Mostrar subtítulos</span><input type="checkbox" class="sw" id="cSubsG" ${cfgL.subs !== false ? 'checked' : ''}></label>
   <label class="toggle"><span class="grow">Idioma</span>${sel('cIdioma', 'es', [['es', 'Español']])}</label>
   <h3>Reproducción</h3><label class="toggle"><span class="grow">Pasar al siguiente video solo</span><input type="checkbox" class="sw" id="cAuto" ${cfgL.autoscroll ? 'checked' : ''}></label>
-  ${YO.super ? '<h3>Administración</h3><button class="opt" data-mod>⚑ Denuncias por revisar</button><button class="opt" data-vadm>✓ Verificaciones por revisar</button><button class="opt" data-tarifa>💵 Pago a creadores por vistas</button><button class="opt" data-prueba>💳 Pago de prueba de $1.000</button>' : ''}
-  <button class="opt" data-inst>⬇ Instalar Yeetzo</button>
-  <h3>Sus datos</h3><button class="opt" data-datos>⬇ Descargar mis datos</button><button class="opt" data-desact>⏸ Desactivar mi cuenta</button><button class="opt" data-elim style="color:#FFB4C2">🗑 Eliminar mi cuenta de Yeetzo</button>
-  <a class="opt" href="terminos.html" style="color:inherit;text-decoration:none">📄 Términos de uso</a><a class="opt" href="privacidad.html" style="color:inherit;text-decoration:none">🔐 Política de privacidad</a>
-  <button class="opt" data-salir style="color:#FFB4C2">↩ Cerrar sesión</button>
+  ${YO.super ? '<h3>Administración</h3><button class="opt" data-mod><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg> Denuncias por revisar</button><button class="opt" data-vadm><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg> Verificaciones por revisar</button><button class="opt" data-tarifa><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .9-3 2s1 1.7 3 2 3 1 3 2.2-1.3 1.8-3 1.8c-1.5 0-2.6-.6-3-1.6M12 6v2M12 16v2"/></svg> Pago a creadores por vistas</button><button class="opt" data-prueba><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg> Pago de prueba de $1.000</button>' : ''}
+  <button class="opt" data-inst><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13M7 11l5 5 5-5M4 21h16"/></svg> Instalar Yeetzo</button>
+  <h3>Sus datos</h3><button class="opt" data-datos><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13M7 11l5 5 5-5M4 21h16"/></svg> Descargar mis datos</button><button class="opt" data-desact><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></svg> Desactivar mi cuenta</button><button class="opt" data-elim style="color:#FFB4C2"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg> Eliminar mi cuenta de Yeetzo</button>
+  <a class="opt" href="terminos.html" style="color:inherit;text-decoration:none"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></svg> Términos de uso</a><a class="opt" href="privacidad.html" style="color:inherit;text-decoration:none"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Política de privacidad</a>
+  <button class="opt" data-salir style="color:#FFB4C2"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5V3h4M16 17l5-5-5-5M21 12H9"/></svg> Cerrar sesión</button>
   <p class="firma">Yeetzo · de SkyNet Genesis · contacto@skynetgenesis.com</p>`);
   $('#extra').onchange = intenta(async e => {
     const id = e.target.id;
@@ -1216,12 +1176,12 @@ function revisarTiempo() {
   const lim = limiteMin(), usado = (uso[hoyK()] || 0) / 60, fam = !!(((YO && YO.cfg) || {}).familia || {}).tiempo;
   if (lim && usado >= lim && lee('zk_extra') !== hoyK()) {
     const d = document.createElement('div'); d.className = 'bloqueo-tiempo';
-    d.innerHTML = `<div><div style="font-size:46px">⏱</div><h2>Llegó a su límite de hoy</h2><p>Lleva ${Math.round(usado)} minutos en Yeetzo. ${fam ? 'Su supervisor de Control familiar fijó este límite.' : 'Es buen momento para descansar.'}</p>${fam ? '' : '<button class="btn" id="tmMas">Seguir 15 minutos más</button>'}</div>`;
+    d.innerHTML = `<div><div style="font-size:46px"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M10 2.5h4M12 13.5l3-3"/></svg></div><h2>Llegó a su límite de hoy</h2><p>Lleva ${Math.round(usado)} minutos en Yeetzo. ${fam ? 'Su supervisor de Control familiar fijó este límite.' : 'Es buen momento para descansar.'}</p>${fam ? '' : '<button class="btn" id="tmMas">Seguir 15 minutos más</button>'}</div>`;
     document.body.appendChild(d); $$('video').forEach(v => v.pause());
     const m = $('#tmMas'); if (m) m.onclick = () => { guarda('zk_extra', hoyK()); cfgL.limite = Math.ceil(usado) + 15; guardaCfg(); d.remove(); };
     return;
   }
-  if (cfgL.dormir) { const [h, mi] = cfgL.dormir.split(':').map(Number), n = new Date(), t = n.getHours() * 60 + n.getMinutes(), ini = h * 60 + mi; if (t >= ini && t < ini + 1 && lee('zk_dormido') !== hoyK()) { guarda('zk_dormido', hoyK()); toast('🌙 Es su hora de dormir. Mañana sigue.'); } }
+  if (cfgL.dormir) { const [h, mi] = cfgL.dormir.split(':').map(Number), n = new Date(), t = n.getHours() * 60 + n.getMinutes(), ini = h * 60 + mi; if (t >= ini && t < ini + 1 && lee('zk_dormido') !== hoyK()) { guarda('zk_dormido', hoyK()); toast('<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg> Es su hora de dormir. Mañana sigue.'); } }
 }
 function tiempoPantalla() {
   const dias = [...Array(7)].map((_, i) => { const d = new Date(Date.now() - (6 - i) * 864e5), k = d.toLocaleDateString('en-CA'); return { k, n: Math.round((uso[k] || 0) / 60), l: 'DLMMJVS'[d.getDay()] }; });
@@ -1236,7 +1196,7 @@ function tiempoPantalla() {
 const controlFamiliar = intenta(async () => {
   const r = await api('/api/familia');
   extra(`${backBar('Control familiar')}<div class="card"><p style="margin-top:0">Un adulto de confianza puede supervisar la cuenta de un adolescente: tiempo diario, modo restringido, quién le escribe y quién comenta.</p></div>
-  <h3>Soy el adolescente</h3>${r.padres.length ? r.padres.map(u => `<div class="urow">${av(u, 's')}<b class="grow">${uname(u)} supervisa su cuenta</b><button class="btn sm ghost" data-fq="${esc(u.id)}">Quitar</button></div>`).join('') : '<button class="opt" data-fcod>🔢 Generar código para mi supervisor</button>'}
+  <h3>Soy el adolescente</h3>${r.padres.length ? r.padres.map(u => `<div class="urow">${av(u, 's')}<b class="grow">${uname(u)} supervisa su cuenta</b><button class="btn sm ghost" data-fq="${esc(u.id)}">Quitar</button></div>`).join('') : '<button class="opt" data-fcod><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></svg> Generar código para mi supervisor</button>'}
   ${YO.teen ? '' : `<h3>Soy el adulto</h3><form id="fVin" class="row"><input id="tVin" inputmode="numeric" maxlength="6" placeholder="Código de 6 números" aria-label="Código"><button class="btn">Vincular</button></form>
   ${r.hijos.map(h => `<div class="card"><div class="row">${av(h, 's')}<b class="grow">${uname(h)}</b><button class="btn sm ghost" data-fq="${esc(h.id)}">Desvincular</button></div>
    <label class="toggle"><span class="grow">Tiempo diario</span><select data-fa="${esc(h.id)}" data-k="tiempo" style="width:auto">${[[0, 'Sin límite'], [40, '40 min'], [60, '1 hora'], [90, '1 h 30'], [120, '2 horas']].map(([v, n]) => `<option value="${v}" ${(h.familia.tiempo || 0) === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>

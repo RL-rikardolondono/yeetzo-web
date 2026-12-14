@@ -97,7 +97,7 @@ input[type=checkbox],input[type=range]{width:auto;padding:0}
 .tile small{position:absolute;left:6px;bottom:5px;font:600 11px "Public Sans"}
 .tile .fij{position:absolute;left:6px;top:5px;font:700 10px "Public Sans";background:var(--hot);padding:1px 5px;border-radius:4px}
 .subtabs{display:flex;border-bottom:1px solid var(--line);margin:8px -16px 10px;overflow-x:auto;scrollbar-width:none}
-.subtabs button{flex:1;padding:11px 10px;font-weight:700;color:var(--soft);border-bottom:2px solid transparent;white-space:nowrap}
+.subtabs button{flex:1 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:11px 12px;font-weight:700;color:var(--soft);border-bottom:2px solid transparent;white-space:nowrap}
 .subtabs button.on{color:#fff;border-color:var(--cl)}
 .urow{display:flex;align-items:center;gap:12px;padding:9px 0}
 .back{display:flex;align-items:center;gap:8px;font:700 18px Sora;margin-bottom:6px}
@@ -363,3 +363,11 @@ form.row>.btn,form.row>button{flex:none}
 .est-listo{margin-left:12px;background:#FE2C55;color:#fff!important;border-radius:16px;padding:6px 16px!important;font-size:14px!important;font-weight:700!important;border:none!important;margin-bottom:0!important}
 .est-pt .est-rest+.est-listo{margin-left:12px}
 .est-pt>.est-listo:not(.est-rest+.est-listo){margin-left:auto}
+/* Íconos de línea fina (reemplazan los emojis) */
+.li{width:20px;height:20px;flex:0 0 20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px;opacity:.92}
+.opt .li{width:22px;height:22px;flex-basis:22px;opacity:.85}
+.opt{font-size:15px;font-weight:500;letter-spacing:.1px}
+.mini .li,.chip .li{width:14px;height:14px;flex-basis:14px;vertical-align:-2px;margin-right:2px}
+.ico .li{width:22px;height:22px}
+#sheet h3{font-size:12px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:#ffffff80;margin:22px 0 4px}
+#sheet h3:first-child{font-size:16px;text-transform:none;letter-spacing:0;color:#fff;text-align:center;margin-top:4px}
