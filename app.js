@@ -59,35 +59,60 @@ function tile(v, extra = '') {
 /* ---------- Entrar con la cuenta de SkyFanz ---------- */
 function pedirEntrada() { $('#entrada').classList.add('on'); }
 $('#eMirar').onclick = () => $('#entrada').classList.remove('on');
-$('#entrada').addEventListener('click', e => { const b = e.target.closest('[data-ent]'); if (!b) return; $$('[data-ent]').forEach(x => x.classList.toggle('on', x === b)); $('#fEntrar').style.display = b.dataset.ent === 'entrar' ? '' : 'none'; $('#fCrear').style.display = b.dataset.ent === 'crear' ? '' : 'none'; $('#eMsg').textContent = ''; });
+$('#entrada').addEventListener('click', e => { const b = e.target.closest('[data-ent]'); if (!b) return; $$('[data-ent]').forEach(x => x.classList.toggle('on', x === b)); $('#fEntrar').style.display = b.dataset.ent === 'entrar' ? '' : 'none'; $('#fCrear').style.display = b.dataset.ent === 'crear' ? '' : 'none'; $('#eMsg').textContent = ''; if (b.dataset.ent === 'crear') irACrear('crear'); const fs = $('#fSky'); if (fs) fs.style.display = 'none'; });
 async function sky(ruta, cuerpo) {
   const r = await fetch(SKY + ruta, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(cuerpo) });
   const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'No pudimos conectar con su cuenta.'); return j;
 }
-async function cambiarSesion(tokenSky) {
-  const r = await api('/api/entrar', { token: tokenSky });
+function entrarListo(r) {
   TOK = r.token; guarda('zk_tok', TOK); YO = r.yo; COINS = r.coins;
   $('#entrada').classList.remove('on');
   if (r.nuevo && r.sugeridos && r.sugeridos.length) bienvenida(r.sugeridos); else toast('Hola, ' + YO.nombre.split(' ')[0]);
   renderFeed(); contador();
 }
+async function cambiarSesion(tokenSky) { entrarListo(await api('/api/entrar', { token: tokenSky })); }
+const eMsg = (t, ok) => { $('#eMsg').textContent = t || ''; $('#eMsg').style.color = ok ? 'var(--cl)' : '#FFB4C2'; };
 $('#fEntrar').onsubmit = async e => {
-  e.preventDefault(); $('#eMsg').textContent = '';
-  try { const r = await sky('/api/entrar', { correo: $('#eCorreo').value.trim(), clave: $('#eClave').value }); await cambiarSesion(r.token); }
-  catch (er) { $('#eMsg').textContent = er.message; }
+  e.preventDefault(); eMsg('');
+  try { entrarListo(await api('/api/entrar', { correo: $('#eCorreo').value.trim(), clave: $('#eClave').value })); }
+  catch (er) { eMsg(er.message); }
 };
+let modoCuenta = 'crear';
+function irACrear(modo) { modoCuenta = modo; $$('[data-ent]').forEach(x => x.classList.toggle('on', x.dataset.ent === 'crear')); $('#fEntrar').style.display = 'none'; $('#fCrear').style.display = '';
+  $('#cPaso2').style.display = 'none'; $('#cEnviar').style.display = ''; $('#cListo').textContent = modo === 'recuperar' ? 'Guardar contraseña nueva' : 'Crear mi cuenta'; }
+$('#eOlvido').onclick = () => { const c = $('#eCorreo').value.trim(); irACrear('recuperar'); if (c) $('#cCorreo').value = c; eMsg('Escriba su correo y le enviamos un código para crear una contraseña nueva.', true); };
 $('#fCrear').onsubmit = async e => {
-  e.preventDefault(); $('#eMsg').textContent = '';
-  try { await sky('/api/registro/codigo', { correo: $('#cCorreo').value.trim(), u: $('#cU').value.trim().toLowerCase() }); $('#cPaso2').style.display = ''; $('#cEnviar').style.display = 'none'; $('#eMsg').textContent = 'Le enviamos un código al correo.'; }
-  catch (er) { $('#eMsg').textContent = er.message; }
+  e.preventDefault(); eMsg('');
+  try {
+    const r = await api('/api/cuenta/codigo', { correo: $('#cCorreo').value.trim() });
+    if (modoCuenta === 'crear' && r.tieneYeetzo) { modoCuenta = 'recuperar'; }
+    if (modoCuenta === 'recuperar' && !r.tieneYeetzo) modoCuenta = 'crear';
+    const unir = modoCuenta === 'crear' && r.enSkyfanz;
+    $('#cDatos').style.display = modoCuenta === 'crear' && !r.enSkyfanz ? '' : 'none';
+    $('#cAviso').textContent = modoCuenta === 'recuperar' ? 'Su correo ya tiene cuenta de Yeetzo. Escriba el código y su contraseña nueva.' : unir ? 'Ese correo ya tiene cuenta en SkyFanz: conservará su perfil y sus SkyCoins. Solo cree su contraseña de Yeetzo.' : '';
+    $('#cClaveL').textContent = modoCuenta === 'recuperar' ? 'Contraseña nueva de Yeetzo (mínimo 8 caracteres)' : 'Cree su contraseña de Yeetzo (mínimo 8 caracteres)';
+    $('#cListo').textContent = modoCuenta === 'recuperar' ? 'Guardar contraseña nueva' : 'Crear mi cuenta';
+    $('#cPaso2').style.display = ''; $('#cEnviar').style.display = 'none';
+    eMsg(r.enviado === false ? 'No pudimos enviar el correo. Intente de nuevo en un momento.' : 'Le enviamos un código al correo. Revise también la carpeta de spam.', r.enviado !== false);
+    if (r.codigo) $('#cCodigo').value = r.codigo; // solo en pruebas locales
+  } catch (er) { eMsg(er.message); }
 };
 $('#cListo').onclick = async () => {
-  $('#eMsg').textContent = '';
+  eMsg('');
+  const base = { correo: $('#cCorreo').value.trim(), codigo: $('#cCodigo').value.trim(), clave: $('#cClave').value };
   try {
-    const r = await sky('/api/registro', { correo: $('#cCorreo').value.trim(), codigo: $('#cCodigo').value.trim(), clave: $('#cClave').value,
-      datos: { nombre: $('#cNombre').value.trim(), u: $('#cU').value.trim().toLowerCase(), nac: $('#cNac').value, ciudad: $('#cCiudad').value.trim(), tipo: 'persona' } });
-    await cambiarSesion(r.token);
-  } catch (er) { $('#eMsg').textContent = er.message; }
+    const r = modoCuenta === 'recuperar' ? await api('/api/cuenta/recuperar', base)
+      : await api('/api/cuenta/crear', { ...base, nombre: $('#cNombre').value.trim(), u: $('#cU').value.trim().toLowerCase(), nac: $('#cNac').value, ciudad: $('#cCiudad').value.trim() });
+    entrarListo(r);
+  } catch (er) { eMsg(er.message); }
+};
+$('#eSky').onclick = () => {
+  $$('[data-ent]').forEach(x => x.classList.remove('on')); $('#fEntrar').style.display = 'none'; $('#fCrear').style.display = 'none'; eMsg('');
+  let f = $('#fSky'); if (!f) { f = document.createElement('form'); f.id = 'fSky';
+    f.innerHTML = `<p class="mini">Use el correo y la contraseña de su cuenta de SkyFanz.</p><label>Correo de SkyFanz</label><input id="sCorreo" type="email" autocomplete="username" required><label>Contraseña de SkyFanz</label><input id="sClave" type="password" autocomplete="current-password" required><button class="btn" style="width:100%;margin-top:16px">Entrar con SkyFanz</button>`;
+    $('#eMsg').before(f);
+    f.onsubmit = async e => { e.preventDefault(); eMsg(''); try { const r = await sky('/api/entrar', { correo: $('#sCorreo').value.trim(), clave: $('#sClave').value }); await cambiarSesion(r.token); } catch (er) { eMsg(er.message); } }; }
+  f.style.display = '';
 };
 function bienvenida(sug) {
   abrir(`<h3>Bienvenido a Yeetzo</h3><p style="text-align:center">Estas personas que usted sigue en SkyFanz ya están aquí. ¿Quiere seguirlas también?</p>

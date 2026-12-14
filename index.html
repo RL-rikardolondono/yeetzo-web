@@ -10,7 +10,7 @@
 <link rel="icon" href="icono-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilos.css?v=12">
+<link rel="stylesheet" href="estilos.css?v=13">
 </head>
 <body>
 <div id="espera"><div><img src="icono-192.png" width="84" height="84" alt="" style="border-radius:22px"><h2 style="font-family:Sora;margin:16px 0 4px">Yeetzo</h2><p class="mini">La tecnología del futuro es ahora</p><div class="giro"></div><p class="mini" id="esperaTxt">Preparando sus videos…</p></div></div>
@@ -18,19 +18,24 @@
 <div id="entrada"><div class="caja">
   <img src="icono-192.png" width="64" height="64" alt="" style="border-radius:16px">
   <h1>Videos que se sienten de aquí</h1>
-  <p class="mini">Entre con su cuenta de SkyFanz. Si no tiene, créela aquí mismo: sirve para las dos apps.</p>
+  <p class="mini">Entre con su correo y su contraseña de Yeetzo. ¿Ya usa SkyFanz? Toque «Crear cuenta» con el mismo correo: conserva su perfil y sus SkyCoins.</p>
   <div class="subtabs" style="margin:16px 0"><button class="on" data-ent="entrar">Entrar</button><button data-ent="crear">Crear cuenta</button></div>
-  <form id="fEntrar"><label>Correo</label><input id="eCorreo" type="email" autocomplete="email" required><label>Contraseña</label><input id="eClave" type="password" autocomplete="current-password" required>
+  <form id="fEntrar"><label>Correo</label><input id="eCorreo" type="email" autocomplete="username" required><label>Contraseña de Yeetzo</label><input id="eClave" type="password" autocomplete="current-password" required>
     <button class="btn" style="width:100%;margin-top:16px">Entrar</button>
-    <p class="mini" style="text-align:center"><a href="https://skyfanz.com/" style="color:var(--cl)">¿Olvidó su contraseña?</a></p></form>
-  <form id="fCrear" style="display:none"><label>Nombre</label><input id="cNombre" required maxlength="50"><label>Usuario</label><input id="cU" required maxlength="20" pattern="[a-z0-9_.]{3,20}" placeholder="letras, números, punto o _">
-    <label>Correo</label><input id="cCorreo" type="email" required><label>Fecha de nacimiento</label><input id="cNac" type="date" required><label>Ciudad</label><input id="cCiudad" required maxlength="40">
+    <p class="mini" style="text-align:center"><button type="button" id="eOlvido" style="color:var(--cl);text-decoration:underline">¿Olvidó su contraseña?</button></p></form>
+  <form id="fCrear" style="display:none" novalidate><label>Correo</label><input id="cCorreo" type="email" autocomplete="username">
     <button class="btn" style="width:100%;margin-top:16px" id="cEnviar">Enviar código al correo</button>
-    <div id="cPaso2" style="display:none"><label>Código que llegó al correo</label><input id="cCodigo" inputmode="numeric" maxlength="6"><label>Contraseña (mínimo 10 caracteres)</label><input id="cClave" type="password" minlength="10" autocomplete="new-password">
-    <button type="button" class="btn" style="width:100%;margin-top:16px" id="cListo">Crear mi cuenta</button></div>
+    <div id="cPaso2" style="display:none">
+      <p class="mini" id="cAviso"></p>
+      <label>Código que llegó al correo</label><input id="cCodigo" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+      <div id="cDatos"><label>Nombre</label><input id="cNombre" maxlength="50"><label>Usuario</label><input id="cU" maxlength="20" placeholder="letras, números, punto o _">
+      <label>Fecha de nacimiento</label><input id="cNac" type="date"><label>Ciudad</label><input id="cCiudad" maxlength="40"></div>
+      <label id="cClaveL">Cree su contraseña de Yeetzo (mínimo 8 caracteres)</label><input id="cClave" type="password" minlength="8" autocomplete="new-password">
+      <button type="button" class="btn" style="width:100%;margin-top:16px" id="cListo">Crear mi cuenta</button></div>
     <p class="mini">Desde los 13 años. Al crear la cuenta acepta los <a href="terminos.html" style="color:var(--cl)">términos</a> y la <a href="privacidad.html" style="color:var(--cl)">política de privacidad</a>.</p></form>
   <p class="mini" id="eMsg" style="color:#FFB4C2"></p>
   <button class="btn ghost" style="width:100%;margin-top:8px" id="eMirar">Solo mirar videos</button>
+  <p class="mini" style="text-align:center;margin-top:12px"><button type="button" id="eSky" style="color:var(--soft);text-decoration:underline">Entrar con mi cuenta de SkyFanz</button></p>
 </div></div>
 
 <div id="app">
@@ -65,6 +70,6 @@
 <div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="storyV" role="dialog" aria-label="Historia"></div>
 <div id="toast" role="status"></div>
-<script src="app.js?v=12"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>
