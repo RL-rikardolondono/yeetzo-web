@@ -59,7 +59,7 @@ function tile(v, extra = '') {
 /* ---------- Entrar con la cuenta de SkyFanz ---------- */
 function pedirEntrada() { $('#entrada').classList.add('on'); }
 $('#eMirar').onclick = () => $('#entrada').classList.remove('on');
-$('#entrada').addEventListener('click', e => { const b = e.target.closest('[data-ent]'); if (!b) return; $$('[data-ent]').forEach(x => x.classList.toggle('on', x === b)); $('#fEntrar').style.display = b.dataset.ent === 'entrar' ? '' : 'none'; $('#fCrear').style.display = b.dataset.ent === 'crear' ? '' : 'none'; $('#eMsg').textContent = ''; if (b.dataset.ent === 'crear') irACrear('crear'); const fs = $('#fSky'); if (fs) fs.style.display = 'none'; });
+$('#entrada').addEventListener('click', e => { const b = e.target.closest('[data-ent]'); if (!b) return; $$('[data-ent]').forEach(x => x.classList.toggle('on', x === b)); $('#fEntrar').style.display = b.dataset.ent === 'entrar' ? '' : 'none'; $('#fCrear').style.display = b.dataset.ent === 'crear' ? '' : 'none'; $('#fQr').style.display = b.dataset.ent === 'qr' ? '' : 'none'; if (b.dataset.ent === 'qr') qrIniciar(); else qrParar(); $('#eMsg').textContent = ''; if (b.dataset.ent === 'crear') irACrear('crear'); const fs = $('#fSky'); if (fs) fs.style.display = 'none'; });
 async function sky(ruta, cuerpo) {
   const r = await fetch(SKY + ruta, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(cuerpo) });
   const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'No pudimos conectar con su cuenta.'); return j;
@@ -69,6 +69,7 @@ function entrarListo(r) {
   $('#entrada').classList.remove('on');
   if (r.nuevo && r.sugeridos && r.sugeridos.length) bienvenida(r.sugeridos); else toast('Hola, ' + YO.nombre.split(' ')[0]);
   renderFeed(); contador();
+  const vin = lee('zk_vin'); if (vin) { guarda('zk_vin', null); setTimeout(() => confirmarVinculo(vin), 600); }
 }
 async function cambiarSesion(tokenSky) { entrarListo(await api('/api/entrar', { token: tokenSky })); }
 const eMsg = (t, ok) => { $('#eMsg').textContent = t || ''; $('#eMsg').style.color = ok ? 'var(--cl)' : '#FFB4C2'; };
@@ -1113,6 +1114,7 @@ function config() {
   <label class="toggle"><span class="grow">Mostrar subtítulos</span><input type="checkbox" class="sw" id="cSubsG" ${cfgL.subs !== false ? 'checked' : ''}></label>
   <label class="toggle"><span class="grow">Idioma</span>${sel('cIdioma', 'es', [['es', 'Español']])}</label>
   <h3>Reproducción</h3><label class="toggle"><span class="grow">Pasar al siguiente video solo</span><input type="checkbox" class="sw" id="cAuto" ${cfgL.autoscroll ? 'checked' : ''}></label>
+  <h3>Dispositivos</h3><button class="opt" data-dispos><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="14" height="10" rx="1.5"/><path d="M6 18h6M9 14v4"/><rect x="17" y="8" width="5" height="12" rx="1.2"/></svg> Dispositivos vinculados</button>
   ${YO.super || YO.administrada ? '<h3>Cuentas</h3><button class="opt" data-cuentasadm><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg> Cuentas que administro</button>' : ''}${YO.super ? '<h3>Administración</h3><button class="opt" data-mod><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg> Denuncias por revisar</button><button class="opt" data-vadm><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg> Verificaciones por revisar</button><button class="opt" data-tarifa><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .9-3 2s1 1.7 3 2 3 1 3 2.2-1.3 1.8-3 1.8c-1.5 0-2.6-.6-3-1.6M12 6v2M12 16v2"/></svg> Pago a creadores por vistas</button><button class="opt" data-prueba><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg> Pago de prueba de $1.000</button>' : ''}
   <button class="opt" data-inst><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13M7 11l5 5 5-5M4 21h16"/></svg> Instalar Yeetzo</button>
   <h3>Sus datos</h3><button class="opt" data-datos><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13M7 11l5 5 5-5M4 21h16"/></svg> Descargar mis datos</button><button class="opt" data-desact><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></svg> Desactivar mi cuenta</button><button class="opt" data-elim style="color:#FFB4C2"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg> Eliminar mi cuenta de Yeetzo</button>
@@ -1128,7 +1130,7 @@ function config() {
     const r = await api('/api/perfil', body); YO = r.yo; toast('Guardado');
   });
   $('#extra').onclick = intenta(async e => {
-    if (e.target.closest('[data-tiempo],[data-familia],[data-mispromos],[data-mod],[data-verif],[data-vadm],[data-cuentasadm]')) atras = config;
+    if (e.target.closest('[data-tiempo],[data-familia],[data-mispromos],[data-mod],[data-verif],[data-vadm],[data-cuentasadm],[data-dispos]')) atras = config;
     if (e.target.closest('[data-salir]')) { await api('/api/salir', {}).catch(() => {}); TOK = null; YO = null; guarda('zk_tok', null); go('feed'); renderFeed(); toast('Sesión cerrada'); }
     if (e.target.closest('[data-inst]')) instalar();
     if (e.target.closest('[data-prueba]')) pagarBold(await api('/api/pago-prueba', {}));
@@ -1136,6 +1138,7 @@ function config() {
     if (e.target.closest('[data-verif]')) verificacion();
     if (e.target.closest('[data-vadm]')) revisarVerif();
     if (e.target.closest('[data-cuentasadm]')) cuentasAdm();
+    if (e.target.closest('[data-dispos]')) dispositivos();
     if (e.target.closest('[data-filtros]')) filtrosPalabras();
     if (e.target.closest('[data-push]')) ajustesPush();
     if (e.target.closest('[data-tiempo]')) tiempoPantalla();
@@ -1375,6 +1378,56 @@ let dif = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(
 function instalar() { if (dif) { dif.prompt(); dif = null; return; } abrir(`<h3>Instalar Yeetzo</h3><p><b>Computador (Chrome o Edge):</b> menú ⋮ › «Instalar Yeetzo».</p><p><b>Android:</b> menú ⋮ › «Agregar a la pantalla principal».</p><p><b>iPhone:</b> Compartir › «Agregar a inicio».</p>`); }
 if ('serviceWorker' in navigator && !LOCAL) navigator.serviceWorker.register('sw.js').catch(() => {});
 
+
+/* ---------- Vincular con código QR (como WhatsApp Web) ---------- */
+let qrT = null;
+function qrParar() { clearTimeout(qrT); qrT = null; }
+async function qrIniciar() {
+  qrParar(); const caja = $('#qrCaja'); caja.innerHTML = '<div class="qr-carga"></div>'; $('#qrEstado').textContent = 'El código se renueva solo cada 2 minutos.';
+  let q; try { q = await api('/api/qr/nuevo', {}); } catch (e) { $('#qrEstado').textContent = e.message; return; }
+  const enlace = location.origin + '/?vincular=' + q.id, g = qrcode(0, 'M'); g.addData(enlace); g.make();
+  caja.innerHTML = g.createSvgTag({ cellSize: 6, margin: 2, scalable: true }) + '<img class="qr-logo" src="icono-192.png" alt="">';
+  const fin = Date.now() + 115e3;
+  const mirar = async () => {
+    if (!$('#entrada').classList.contains('on') || $('#fQr').style.display === 'none') return qrParar();
+    if (Date.now() > fin) return qrIniciar();
+    try { const r = await api('/api/qr/' + q.id + '/estado', { secreto: q.secreto });
+      if (r.estado === 'aprobado') { qrParar(); entrarListo({ token: r.token, yo: r.yo }); return; }
+      if (r.estado === 'vencido') return qrIniciar(); } catch (e) {}
+    qrT = setTimeout(mirar, 2000);
+  };
+  qrT = setTimeout(mirar, 2000);
+}
+async function confirmarVinculo(id) {
+  try { const r = await api('/api/qr/' + id);
+    abrir(`<h3>Vincular dispositivo</h3><p style="text-align:center">¿Abrir su cuenta en <b>${esc(r.disp)}</b>?</p><p class="mini" style="text-align:center">Hágalo solo si usted está frente a ese computador. Puede cerrarlo cuando quiera en Dispositivos vinculados.</p><button class="btn" id="vinSi" style="width:100%;margin-top:12px">Vincular</button><button class="btn ghost" id="vinNo" style="width:100%;margin-top:8px">Cancelar</button>`);
+    $('#vinNo').onclick = cerrar;
+    $('#vinSi').onclick = intenta(async () => { await api('/api/qr/' + id + '/aprobar', {}); cerrar(); toast('Listo: ' + r.disp + ' quedó vinculado'); });
+  } catch (e) { toast(e.message); }
+}
+const dispositivos = intenta(async () => {
+  const r = await api('/api/dispositivos');
+  extra(`${backBar('Dispositivos vinculados')}
+    <button class="btn" id="dEsc" style="width:100%;margin-bottom:8px">Escanear código QR</button>
+    <p class="mini" style="margin:0 0 16px">En el computador abra <b>yeetzo.com</b>, toque «Código QR» y escanéelo desde aquí o con la cámara del celular.</p>
+    ${r.dispositivos.map(d => `<div class="card row"><div class="grow"><b>${esc(d.disp)}</b><div class="mini">${d.este ? 'Este dispositivo' : 'Desde ' + fecha(d.creada)}</div></div>${d.este ? '' : `<button class="btn ghost" data-dcer="${esc(d.id)}">Cerrar</button>`}</div>`).join('')}
+    ${r.dispositivos.length > 1 ? '<button class="btn ghost" data-dcer="todos" style="width:100%;margin-top:12px">Cerrar sesión en todos los demás</button>' : ''}`);
+  $('#extra').onclick = intenta(async e => {
+    const c = e.target.closest('[data-dcer]'); if (c) { await api('/api/dispositivos/' + c.dataset.dcer + '/cerrar', {}); toast('Sesión cerrada'); dispositivos(); return; }
+    if (e.target.closest('#dEsc')) escanearQr();
+  });
+});
+async function escanearQr() {
+  if (!('BarcodeDetector' in window)) { toast('Use la cámara del celular para escanear el código'); return; }
+  let st; try { st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); } catch (e) { toast('Permita la cámara para escanear'); return; }
+  abrir('<h3>Escanear código</h3><video id="escV" playsinline muted style="width:100%;border-radius:16px;background:#000"></video><p class="mini" style="text-align:center">Apunte al código QR que muestra el computador.</p>');
+  const v = $('#escV'); v.srcObject = st; await v.play().catch(() => {});
+  const det = new BarcodeDetector({ formats: ['qr_code'] }); let vivo = true;
+  const parar = () => { vivo = false; st.getTracks().forEach(t => t.stop()); };
+  const obs = new MutationObserver(() => { if (!$('#escV')) { parar(); obs.disconnect(); } }); obs.observe(document.body, { childList: true, subtree: true });
+  const ciclo = async () => { if (!vivo) return; try { const c = await det.detect(v); const m = c[0] && /[?&]vincular=([\w-]+)/.exec(c[0].rawValue); if (m) { parar(); cerrar(); return confirmarVinculo(m[1]); } } catch (e) {} setTimeout(ciclo, 300); };
+  ciclo();
+}
 /* ---------- Arranque: despierta el servidor y abre ---------- */
 (async () => {
   const msgs = ['Preparando sus videos…', 'Encendiendo los reflectores…', 'Casi listo…'];
@@ -1389,6 +1442,8 @@ if ('serviceWorker' in navigator && !LOCAL) navigator.serviceWorker.register('sw
   if (/^#v=/.test(h)) { await renderFeed(); verVideo(h.slice(3)); }
   else if (/^#u=/.test(h)) { await renderFeed(); verPerfil(decodeURIComponent(h.slice(3))); }
   else { await renderFeed(); if (!YO) pedirEntrada(); }
+  const vin = new URLSearchParams(location.search).get('vincular') || lee('zk_vin');
+  if (vin) { history.replaceState(null, '', location.pathname); if (YO) { guarda('zk_vin', null); confirmarVinculo(vin); } else { guarda('zk_vin', vin); pedirEntrada(); } }
   contador(); revisarRegresoBold();
 })();
 }
