@@ -503,7 +503,11 @@ const verLives = intenta(async () => {
   const r = await api('/api/lives');
   extra(`${backBar('LIVE')}<button class="btn" style="width:100%;margin-bottom:12px" data-golive>● Iniciar mi LIVE</button>
   ${r.lives.length ? `<div class="grid2">${r.lives.map(l => `<button class="pcard" data-live="${esc(l.id)}"><div class="im" style="background:radial-gradient(120% 90% at 50% 20%,#1B3A66,#040D1A 75%);font:800 16px Sora;padding:10px;position:relative"><span class="tag ad" style="background:var(--hot);color:#fff;position:absolute;top:8px;left:8px">LIVE</span>${esc(l.titulo)}</div><div class="t">${uname(l.autor)}<div class="mini">👁 ${fmt(l.espectadores)}</div></div></button>`).join('')}</div>` : vacio('No hay nadie en LIVE ahora mismo.')}`);
-  $('#extra').onclick = e => { const l = e.target.closest('[data-live]'); if (l) entrarLive(l.dataset.live); if (e.target.closest('[data-golive]')) miLive(); };
+  $('#extra').onclick = intenta(async e => { const l = e.target.closest('[data-live]'); if (e.target.closest('[data-golive]')) return miLive();
+    if (!l) return; const lv = r.lives.find(x => x.id === l.dataset.live);
+    if (YO && lv && lv.autor.id === YO.id) { abrir(`<h3>Su LIVE sigue abierto</h3><p style="text-align:center">«${esc(lv.titulo)}»</p><div class="row"><button class="btn ghost grow" id="lvTerm" style="color:#FF8A8A">Terminarlo</button><button class="btn grow" id="lvVolver">Volver a transmitir</button></div>`);
+      $('#lvVolver').onclick = () => { cerrar(); entrarLive(lv.id); }; $('#lvTerm').onclick = intenta(async () => { await api(`/api/live/${lv.id}/terminar`, {}); cerrar(); toast('LIVE terminado'); verLives(); }); return; }
+    entrarLive(l.dataset.live); });
 });
 function miLive() { if (necesitaCuenta()) return; abrirEstudio('live'); }
 async function cargarLiveKit() { if (window.LivekitClient) return window.LivekitClient; await new Promise((ok, mal) => { const s = document.createElement('script'); s.src = 'lib/livekit-client.umd.js?v=2.26.3'; s.onload = ok; s.onerror = mal; document.head.appendChild(s); }); return window.LivekitClient; }
