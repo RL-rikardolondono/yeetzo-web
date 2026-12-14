@@ -176,12 +176,15 @@ function clipHTML(v) {
   </div><div class="prog"><i></i></div></article>`;
 }
 let io, actual = null, sonido = false;
+// Aviso cuando el video no trae audio (p. ej. videos de archivo sin pista)
+const avisarMudo = c => setTimeout(() => { const vd = c && c.querySelector('video'); if (!sonido || !vd || c.querySelector('audio.pista') || actual !== c || vd.paused) return;
+  if (vd.webkitAudioDecodedByteCount === 0 || vd.mozHasAudio === false) toast('Este video no tiene sonido'); }, 1500);
 function observar() {
   if (io) io.disconnect();
   io = new IntersectionObserver(es => es.forEach(e => {
     const c = e.target, vd = c.querySelector('video');
     const pa = c.querySelector('audio.pista');
-    if (e.isIntersecting) { actual = c; c._t0 = performance.now(); if (vd) { vd.muted = !sonido || !!pa; vd.playbackRate = cfgL.vel; vd.play().catch(() => {}); } if (pa) { pa.muted = !sonido; pa.currentTime = +pa.dataset.desde || 0; pa.play().catch(() => {}); } api('/api/videos/' + c.dataset.id + '/vista', {}).catch(() => {});
+    if (e.isIntersecting) { actual = c; c._t0 = performance.now(); avisarMudo(c); if (vd) { vd.muted = !sonido || !!pa; vd.playbackRate = cfgL.vel; vd.play().catch(() => {}); } if (pa) { pa.muted = !sonido; pa.currentTime = +pa.dataset.desde || 0; pa.play().catch(() => {}); } api('/api/videos/' + c.dataset.id + '/vista', {}).catch(() => {});
       if (c === $$('#feed .clip').slice(-3)[0] && filtro === 'parati' && !fin) cargarFeed(true).then(agregarNuevos).catch(() => {}); }
     else { if (vd) vd.pause(); if (pa) pa.pause(); if (actual === c) actual = null; }
   }), { threshold: .6 });
@@ -218,7 +221,7 @@ $('#feed').addEventListener('click', e => {
     clip._last = now; return;
   }
   const a = b.dataset.a;
-  if (a === 'sonar') { sonido = !sonido; $$('#feed video, #feed audio').forEach(x => x.muted = true); const vd = clip.querySelector('video'), pa = clip.querySelector('audio.pista'); if (pa) { pa.muted = !sonido; pa.play().catch(() => {}); } else if (vd) vd.muted = !sonido; $$('[data-a="sonar"]').forEach(x => x.innerHTML = sonido ? '<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg> Sonido' : '<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6M16 9l6 6"/></svg> Sonido'); }
+  if (a === 'sonar') { sonido = !sonido; avisarMudo(clip); $$('#feed video, #feed audio').forEach(x => x.muted = true); const vd = clip.querySelector('video'), pa = clip.querySelector('audio.pista'); if (pa) { pa.muted = !sonido; pa.play().catch(() => {}); } else if (vd) vd.muted = !sonido; $$('[data-a="sonar"]').forEach(x => x.innerHTML = sonido ? '<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg> Sonido' : '<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6M16 9l6 6"/></svg> Sonido'); }
   if (a === 'like') like(id);
   if (a === 'save') guardarEn(v);
   if (a === 'seguir') { if (v.mio) return go('perfil'); if (!v.yoSigo) seguir(v.autor.id).then(s => { if (s != null) lista.filter(x => x.autor.id === v.autor.id).forEach(x => reemplazar({ ...x, yoSigo: s })); }); else verPerfil(v.autor.id); }
