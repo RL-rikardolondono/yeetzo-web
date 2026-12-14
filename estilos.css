@@ -160,7 +160,7 @@ input.sw:checked{background:var(--az)}input.sw:checked::after{left:21px}
 #storyV .bars2 i b{display:block;height:100%;width:0;background:#fff}
 .firma{text-align:center;font-size:11px;color:var(--soft);margin-top:24px}
 /* ---- Versión conectada ---- */
-#entrada{position:fixed;inset:0;z-index:40;background:radial-gradient(circle at 30% 10%,#0B508B55,#040D1A 60%);display:none;overflow:auto}
+#entrada{position:fixed;inset:0;z-index:40;background:radial-gradient(circle at 30% 10%,#0B508B55,#040D1A 60%),#040D1A;display:none;overflow:auto}
 #entrada.on{display:block}
 #entrada .caja{max-width:420px;margin:0 auto;padding:40px 22px}
 #entrada h1{font:800 34px/1.05 Sora;margin:14px 0 6px}
