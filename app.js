@@ -45,7 +45,7 @@ const COL = ['#FF5A7A,#7A1FA2', '#E0A21A,#B2400B', '#8FCBFF,#0B508B', '#4AE8B5,#
 const colDe = id => COL[[...String(id || 'x')].reduce((a, c) => a + c.charCodeAt(0), 0) % COL.length];
 const av = (u, cls = '') => u ? `<span class="av ${cls}" style="background:linear-gradient(135deg,${colDe(u.id)})">${u.foto ? `<img src="${esc(u.foto)}" alt="">` : esc((u.nombre || u.u || '?')[0].toUpperCase())}</span>` : '';
 // Insignias: el creador de Yeetzo lleva marca DORADA + corona (solo él, lo decide el servidor); los verificados pagados, marca azul
-const sello = u => !u ? '' : u.creador ? '<span class="ver oro" title="Creador de Yeetzo">✓</span><span class="corona" title="Creador de Yeetzo">👑</span>' : u.verif ? '<span class="ver" title="Cuenta verificada">✓</span>' : '';
+const sello = u => !u ? '' : u.creador ? '<span class="ver oro" title="Creador de Yeetzo">✓</span><span class="corona" title="Creador de Yeetzo">👑</span><span class="uno" title="Cuenta número 1 de Yeetzo">1</span>' : u.verif ? '<span class="ver" title="Cuenta verificada">✓</span>' : '';
 const uname = u => u ? '@' + esc(u.u) + sello(u) : '';
 const rich = t => esc(t).replace(/#([\p{L}\p{N}_]+)/gu, '<a href="#" data-tag="$1">#$1</a>').replace(/@([a-z0-9_.]{3,24})/gi, '<a href="#" data-at="$1">@$1</a>');
 const urlVer = u => !u || /^(https?:|blob:|data:)/.test(u) ? u : API + u;

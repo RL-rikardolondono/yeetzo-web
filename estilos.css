@@ -185,3 +185,5 @@ input.sw:checked{background:var(--az)}input.sw:checked::after{left:21px}
 input[type=radio]{width:auto;flex:0 0 auto;margin:0;accent-color:var(--az)}
 .clave-caja{position:relative}.clave-caja input{padding-right:48px}.ojo{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;background:none;color:var(--soft);display:grid;place-items:center;cursor:pointer;padding:0}.ojo svg{width:22px;height:22px}.ojo:hover{color:#fff}
 .chips>*{flex:none;white-space:nowrap}
+
+.uno{display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 3px;margin-left:3px;border-radius:5px;background:linear-gradient(135deg,#FFE48A,#D4A017 55%,#B8860B);color:#3A2600;font:900 10px/1 Sora,sans-serif;vertical-align:1px;box-shadow:0 0 0 1px #FFF3B0 inset,0 1px 4px #0006}
