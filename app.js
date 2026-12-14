@@ -218,7 +218,7 @@ $('#feed').addEventListener('click', e => {
     clip._last = now; return;
   }
   const a = b.dataset.a;
-  if (a === 'sonar') { sonido = !sonido; $$('#feed video, #feed audio').forEach(x => x.muted = true); const vd = clip.querySelector('video'), pa = clip.querySelector('audio.pista'); if (pa) { pa.muted = !sonido; pa.play().catch(() => {}); } else if (vd) vd.muted = !sonido; $$('[data-a="sonar"]').forEach(x => x.textContent = sonido ? '<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg> Sonido' : '<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6M16 9l6 6"/></svg> Sonido'); }
+  if (a === 'sonar') { sonido = !sonido; $$('#feed video, #feed audio').forEach(x => x.muted = true); const vd = clip.querySelector('video'), pa = clip.querySelector('audio.pista'); if (pa) { pa.muted = !sonido; pa.play().catch(() => {}); } else if (vd) vd.muted = !sonido; $$('[data-a="sonar"]').forEach(x => x.innerHTML = sonido ? '<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg> Sonido' : '<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6M16 9l6 6"/></svg> Sonido'); }
   if (a === 'like') like(id);
   if (a === 'save') guardarEn(v);
   if (a === 'seguir') { if (v.mio) return go('perfil'); if (!v.yoSigo) seguir(v.autor.id).then(s => { if (s != null) lista.filter(x => x.autor.id === v.autor.id).forEach(x => reemplazar({ ...x, yoSigo: s })); }); else verPerfil(v.autor.id); }
@@ -467,7 +467,7 @@ const verSonido = intenta(async id => {
   <button class="btn" style="width:100%;margin:14px 0" data-usar>Usar este sonido</button><div class="grid3">${r.videos.map(v => tile(v)).join('')}</div>`);
   let au = null;
   $('#extra').onclick = e => { if (e.target.closest('[data-usar]')) { if (au) au.pause(); crear.son = s.id; crear.sonNombre = s.nombre; go('crear'); }
-    const o = e.target.closest('[data-oir]'); if (o) { if (!au) { au = new Audio(urlVer(s.url)); au.currentTime = +s.desde || 0; } if (au.paused) { au.play().catch(() => {}); o.textContent = '<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></svg> Pausar'; } else { au.pause(); o.textContent = '▶ Escuchar'; } } };
+    const o = e.target.closest('[data-oir]'); if (o) { if (!au) { au = new Audio(urlVer(s.url)); au.currentTime = +s.desde || 0; } if (au.paused) { au.play().catch(() => {}); o.innerHTML = '<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></svg> Pausar'; } else { au.pause(); o.textContent = '▶ Escuchar'; } } };
 });
 
 /* ---------- Perfil de otras personas ---------- */
@@ -539,7 +539,7 @@ const entrarLive = intenta(async (id, videoPropio, lookInicial) => {
         bb.innerHTML = `<div class="batalla"><div class="row mini"><b class="grow">@${esc(b.a.autor.u)} · ${fmt(b.a.puntos)}</b><span><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg> ${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, '0')}</span><b class="grow" style="text-align:right">${fmt(b.b.puntos)} · @${esc(b.b.autor.u)}</b></div><div class="vs"><i style="width:${b.a.puntos / t * 100 || 50}%"></i><i style="flex:1"></i></div><div class="mini" style="margin-top:4px">Los regalos suman puntos</div></div>`; }
     } else bb.innerHTML = '';
   };
-  const leer = async () => { try { const c = await api(`/api/live/${id}/chat?desde=${desde}`); c.mensajes.forEach(m => { desde = Math.max(desde, m.id); poner(m); }); ext = { encuesta: c.encuesta, invitados: c.invitados || [], batalla: c.batalla, soyInvitado: c.soyInvitado }; pintarExtras(); revisarVideo(); $('#lvVis').textContent = '<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> ' + fmt(c.espectadores); if (!c.activo && !mio) { $('#lvAviso') && ($('#lvAviso').textContent = 'El LIVE terminó'); clearInterval(lvPoll); } } catch (e) {} };
+  const leer = async () => { try { const c = await api(`/api/live/${id}/chat?desde=${desde}`); c.mensajes.forEach(m => { desde = Math.max(desde, m.id); poner(m); }); ext = { encuesta: c.encuesta, invitados: c.invitados || [], batalla: c.batalla, soyInvitado: c.soyInvitado }; pintarExtras(); revisarVideo(); $('#lvVis').innerHTML = '<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> ' + fmt(c.espectadores); if (!c.activo && !mio) { $('#lvAviso') && ($('#lvAviso').textContent = 'El LIVE terminó'); clearInterval(lvPoll); } } catch (e) {} };
   clearInterval(lvPoll); leer(); lvPoll = setInterval(leer, 2500);
   $('#lvF').onsubmit = intenta(async e => { e.preventDefault(); if (necesitaCuenta()) return; const t = $('#lvT').value.trim(); if (!t) return; $('#lvT').value = ''; await api(`/api/live/${id}/chat`, { texto: t }); leer(); });
   $('#live').onclick = intenta(async e => {
