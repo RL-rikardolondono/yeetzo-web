@@ -473,7 +473,7 @@ const listaSeg = intenta(async (id, t) => {
 });
 
 /* ---------- LIVE ---------- */
-let lvPoll = null, lvSala = null, lvActual = null;
+let lvPoll = null, lvSala = null, lvActual = null, lvRivalSala = null;
 const verLives = intenta(async () => {
   const r = await api('/api/lives');
   extra(`${backBar('LIVE')}<button class="btn" style="width:100%;margin-bottom:12px" data-golive>● Iniciar mi LIVE</button>
@@ -485,11 +485,11 @@ function miLive() {
   abrir(`<h3>Iniciar LIVE</h3><input id="lvTit" placeholder="Título de su LIVE" maxlength="80" aria-label="Título"><p class="mini">Se avisará a sus seguidores. Necesita permitir la cámara y el micrófono.</p><button class="btn" style="width:100%" id="lvGo">Transmitir</button>`);
   $('#lvGo').onclick = intenta(async () => { const t = $('#lvTit').value.trim(); const r = await api('/api/live/iniciar', { titulo: t }); cerrar(); entrarLive(r.id, r.video); });
 }
-async function cargarLiveKit() { if (window.LivekitClient) return window.LivekitClient; await new Promise((ok, mal) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/livekit-client@2.5.7/dist/livekit-client.umd.min.js'; s.onload = ok; s.onerror = mal; document.head.appendChild(s); }); return window.LivekitClient; }
+async function cargarLiveKit() { if (window.LivekitClient) return window.LivekitClient; await new Promise((ok, mal) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.umd.js'; s.onload = ok; s.onerror = mal; document.head.appendChild(s); }); return window.LivekitClient; }
 const entrarLive = intenta(async (id, videoPropio) => {
   const r = await api(`/api/live/${id}/entrar`, {}), l = r.live, mio = YO && l.autor.id === YO.id, vid = videoPropio || r.video;
   lvActual = id;
-  $('#live').innerHTML = `<div class="lv"><div class="scene" style="background:linear-gradient(160deg,${colDe(l.id)})"><div class="big" id="lvAviso">${vid ? 'Conectando…' : esc(l.titulo)}</div></div><video id="lvVideo" playsinline autoplay ${mio ? 'muted' : ''}></video>
+  $('#live').innerHTML = `<div class="lv"><div class="scene" style="background:linear-gradient(160deg,${colDe(l.id)})"><div class="big" id="lvAviso">${vid ? 'Conectando…' : esc(l.titulo)}</div></div><video id="lvVideo" playsinline autoplay ${mio ? 'muted' : ''}></video><video id="lvRival" playsinline autoplay></video><div class="lvguests" id="lvGuests"></div>
   <div class="lvtop">${av(l.autor, 's')}<div class="grow"><b>${esc(l.autor.u)}</b><div class="mini" id="lvVis">👁 ${fmt(l.espectadores)}</div></div><span class="lvbadge">LIVE</span><button class="ico" data-lx aria-label="${mio ? 'Terminar' : 'Salir'}">✕</button></div>
   ${l.producto ? `<button class="prod" data-prod="${esc(l.producto.id)}" style="position:absolute;left:12px;top:70px;z-index:3">🛍 ${esc(l.producto.nombre)} · <b>${pesos(l.producto.precio)}</b></button>` : ''}
   <div id="lvBat"></div><div id="lvEnc"></div>
@@ -510,7 +510,7 @@ const entrarLive = intenta(async (id, videoPropio) => {
         bb.innerHTML = `<div class="batalla"><div class="row mini"><b class="grow">@${esc(b.a.autor.u)} · ${fmt(b.a.puntos)}</b><span>⚔ ${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, '0')}</span><b class="grow" style="text-align:right">${fmt(b.b.puntos)} · @${esc(b.b.autor.u)}</b></div><div class="vs"><i style="width:${b.a.puntos / t * 100 || 50}%"></i><i style="flex:1"></i></div><div class="mini" style="margin-top:4px">Los regalos suman puntos</div></div>`; }
     } else bb.innerHTML = '';
   };
-  const leer = async () => { try { const c = await api(`/api/live/${id}/chat?desde=${desde}`); c.mensajes.forEach(m => { desde = Math.max(desde, m.id); poner(m); }); ext = { encuesta: c.encuesta, invitados: c.invitados || [], batalla: c.batalla }; pintarExtras(); $('#lvVis').textContent = '👁 ' + fmt(c.espectadores); if (!c.activo && !mio) { $('#lvAviso') && ($('#lvAviso').textContent = 'El LIVE terminó'); clearInterval(lvPoll); } } catch (e) {} };
+  const leer = async () => { try { const c = await api(`/api/live/${id}/chat?desde=${desde}`); c.mensajes.forEach(m => { desde = Math.max(desde, m.id); poner(m); }); ext = { encuesta: c.encuesta, invitados: c.invitados || [], batalla: c.batalla, soyInvitado: c.soyInvitado }; pintarExtras(); revisarVideo(); $('#lvVis').textContent = '👁 ' + fmt(c.espectadores); if (!c.activo && !mio) { $('#lvAviso') && ($('#lvAviso').textContent = 'El LIVE terminó'); clearInterval(lvPoll); } } catch (e) {} };
   clearInterval(lvPoll); leer(); lvPoll = setInterval(leer, 2500);
   $('#lvF').onsubmit = intenta(async e => { e.preventDefault(); if (necesitaCuenta()) return; const t = $('#lvT').value.trim(); if (!t) return; $('#lvT').value = ''; await api(`/api/live/${id}/chat`, { texto: t }); leer(); });
   $('#live').onclick = intenta(async e => {
@@ -529,18 +529,42 @@ const entrarLive = intenta(async (id, videoPropio) => {
       $('#fBat').onsubmit = intenta(async ev => { ev.preventDefault(); await api(`/api/live/${id}/batalla`, { rival: $('#bR').value.trim() }); cerrar(); toast('Reto enviado'); leer(); }); }
     if (e.target.closest('[data-lh]')) { const h = document.createElement('span'); h.className = 'pop'; h.textContent = '♥'; h.style.right = '20px'; h.style.bottom = '70px'; h.style.fontSize = '40px'; $('#live .lv').appendChild(h); setTimeout(() => h.remove(), 800); }
   });
-  if (vid) {
+  /* video: anfitrión en grande, invitados en recuadros, rival de la batalla a la mitad */
+  const aviso = t => { const a = $('#lvAviso'); if (a) a.textContent = t; };
+  const cuadro = (ident, nombre) => { let f = document.querySelector(`#lvGuests figure[data-p="${CSS.escape(ident)}"]`); if (!f && $('#lvGuests')) { f = document.createElement('figure'); f.dataset.p = ident; f.innerHTML = `<video playsinline autoplay ${YO && ident === YO.id ? 'muted' : ''}></video><figcaption>${esc(nombre || '')}</figcaption>`; $('#lvGuests').appendChild(f); } return f; };
+  const quitarCuadro = ident => { const f = document.querySelector(`#lvGuests figure[data-p="${CSS.escape(ident)}"]`); if (f) f.remove(); };
+  async function conectar(v, publicar) {
+    const LK = await cargarLiveKit(); const sala = new LK.Room({ adaptiveStream: true, dynacast: true });
+    sala.on(LK.RoomEvent.TrackSubscribed, (t, pub, part) => { if (t.kind === 'audio') { t.attach(); return; } if (part.identity === l.autor.id) { t.attach($('#lvVideo')); aviso(''); } else { const f = cuadro(part.identity, part.name); if (f) t.attach(f.querySelector('video')); } });
+    sala.on(LK.RoomEvent.TrackUnsubscribed, (t, pub, part) => { t.detach().forEach(el => { if (el.tagName === 'AUDIO') el.remove(); }); if (part.identity !== l.autor.id && t.kind === 'video') quitarCuadro(part.identity); });
+    sala.on(LK.RoomEvent.ParticipantDisconnected, part => quitarCuadro(part.identity));
+    await sala.connect(v.url, v.token);
+    if (publicar) { await sala.localParticipant.enableCameraAndMicrophone(); const vt = [...sala.localParticipant.videoTrackPublications.values()][0];
+      if (vt && vt.track) { if (mio) { vt.track.attach($('#lvVideo')); aviso(''); } else { const f = cuadro(YO.id, 'Usted'); if (f) vt.track.attach(f.querySelector('video')); } } }
+    return sala;
+  }
+  let publicando = false, cambiando = false, rivalDe = null;
+  async function revisarVideo() {
+    if (!vid || cambiando || lvActual !== id) return;
     try {
-      const LK = await cargarLiveKit(); const sala = new LK.Room(); lvSala = sala;
-      sala.on(LK.RoomEvent.TrackSubscribed, t => { if (t.kind === 'video') { t.attach($('#lvVideo')); $('#lvAviso').textContent = ''; } if (t.kind === 'audio') t.attach(); });
-      await sala.connect(vid.url, vid.token);
-      if (mio) { await sala.localParticipant.enableCameraAndMicrophone(); const vt = [...sala.localParticipant.videoTrackPublications.values()][0]; if (vt && vt.track) { vt.track.attach($('#lvVideo')); $('#lvAviso').textContent = ''; } }
-    } catch (e) { $('#lvAviso').textContent = mio ? 'Permita la cámara y el micrófono para transmitir' : 'No se pudo conectar el video'; }
+      if (!mio && !!ext.soyInvitado !== publicando) { cambiando = true; const quiere = !!ext.soyInvitado;
+        const t = await api(`/api/live/${id}/token`, {}); if (t.video) { if (lvSala) lvSala.disconnect(); $('#lvGuests').innerHTML = ''; lvSala = await conectar(t.video, quiere && t.publicar); publicando = quiere && !!t.publicar; toast(publicando ? '¡Usted ya está en el LIVE!' : 'Salió del LIVE'); } }
+      const b = ext.batalla, activa = b && b.estado === 'activa', otro = activa ? (b.a.live === id ? b.b.live : b.a.live) : null;
+      if (otro && rivalDe !== otro) { cambiando = true; if (lvRivalSala) lvRivalSala.disconnect(); rivalDe = otro;
+        const t = await api(`/api/live/${otro}/token`, {}); if (t.video) { const LK = await cargarLiveKit(), r = new LK.Room({ adaptiveStream: true }); lvRivalSala = r;
+          r.on(LK.RoomEvent.TrackSubscribed, (tr, pub, part) => { if (part.identity !== (b.a.live === otro ? b.a.autor.id : b.b.autor.id)) return; if (tr.kind === 'video') tr.attach($('#lvRival')); else tr.attach(); });
+          await r.connect(t.video.url, t.video.token); $('#live .lv').classList.add('bat'); } }
+      if (!otro && rivalDe) { rivalDe = null; if (lvRivalSala) { lvRivalSala.disconnect(); lvRivalSala = null; } const lv = $('#live .lv'); if (lv) lv.classList.remove('bat'); }
+    } catch (e) { } finally { cambiando = false; }
+  }
+  if (vid) {
+    try { lvSala = await conectar(vid, mio); }
+    catch (e) { aviso(mio ? 'Permita la cámara y el micrófono para transmitir' : 'No se pudo conectar el video'); }
   } else if (mio) {
     try { const st = await navigator.mediaDevices.getUserMedia({ video: true, audio: false }); if (lvActual !== id) { st.getTracks().forEach(t => t.stop()); return; } $('#lvVideo').srcObject = st; $('#lvVideo')._st = st; $('#lvAviso').textContent = ''; toast('El video en vivo se activa al conectar el servicio de transmisión. El chat y los regalos ya funcionan.'); } catch (e) {}
   }
 });
-function salirLive() { clearInterval(lvPoll); if (lvSala) { lvSala.disconnect(); lvSala = null; } const v = $('#lvVideo'); if (v && v._st) v._st.getTracks().forEach(t => t.stop()); lvActual = null; }
+function salirLive() { clearInterval(lvPoll); if (lvSala) { lvSala.disconnect(); lvSala = null; } if (lvRivalSala) { lvRivalSala.disconnect(); lvRivalSala = null; } const v = $('#lvVideo'); if (v && v._st) v._st.getTracks().forEach(t => t.stop()); lvActual = null; }
 
 /* ---------- Tienda ---------- */
 let carrito = []; try { carrito = JSON.parse(lee('zk_car') || '[]'); } catch (e) {}
@@ -1042,7 +1066,7 @@ async function pintarPreguntas(cont, perfil) {
 /* programa de creadores */
 const programaCreadores = intenta(async () => {
   const r = await api('/api/creadores'), pct = (a, b) => Math.min(100, Math.round(a / b * 100));
-  extra(`${backBar('Programa de creadores')}<div class="card"><p style="margin-top:0">Yeetzo le paga por las vistas de sus videos: <b>${pesos(r.tarifaMil)} por cada 1.000 vistas</b>. Se liquida cada mes.</p></div>
+  extra(`${backBar('Programa de creadores')}<div class="card"><p style="margin-top:0">Yeetzo le paga por las vistas de sus videos, hasta <b>${pesos(r.tarifaMil)} por cada 1.000 vistas</b>. Se liquida cada mes.</p><p class="mini" style="margin-bottom:0">El pago sale del dinero que Yeetzo recibe por anuncios. Si un mes entra menos, el valor por vista baja para todos por igual.</p></div>
   ${r.miembro ? `<div class="grid2"><div class="card"><div class="mini">Vistas de ${esc(r.mes)}</div><b style="font-size:22px">${fmt(r.vistasMes)}</b></div><div class="card"><div class="mini">Estimado del mes</div><b style="font-size:22px">${pesos(r.estimadoMes)}</b></div></div>
    <div class="card row"><div class="grow"><div class="mini">Saldo para cobrar</div><b style="font-size:22px">${pesos(r.saldo)}</b></div><button class="btn sm" data-cret ${r.saldo < 50000 ? 'disabled' : ''}>Cobrar</button></div><p class="mini">Retiro mínimo $50.000.</p>
    <h3>Meses anteriores</h3>${r.historial.map(h => `<div class="urow"><b class="grow">${esc(h.mes)}</b><span class="mini">${fmt(h.vistas)} vistas</span><b>${pesos(h.valor)}</b></div>`).join('') || '<p class="mini">Su primer pago llega al cerrar este mes.</p>'}`
@@ -1057,8 +1081,11 @@ const programaCreadores = intenta(async () => {
 });
 const tarifaCreadores = intenta(async () => {
   const r = await api('/api/creadores');
-  abrir(`<h3>Pago a creadores</h3><p class="mini">Cuánto paga Yeetzo por cada 1.000 vistas a los miembros del programa.</p><form id="fTar" class="row"><input id="nTar" type="number" min="0" max="100000" value="${r.tarifaMil}" aria-label="Pesos por 1.000 vistas"><button class="btn">Guardar</button></form>`);
-  $('#fTar').onsubmit = intenta(async e => { e.preventDefault(); const x = await api('/api/admin/tarifa', { tarifaMil: +$('#nTar').value }); cerrar(); toast('Tarifa: ' + pesos(x.tarifaMil) + ' por 1.000 vistas'); });
+  const f = r.fondo || {};
+  abrir(`<h3>Pago a creadores</h3><p class="mini">El dinero sale de un fondo: un porcentaje de lo que Yeetzo cobra por anuncios cada mes. Nunca se paga más de lo que entra.</p>
+  <div class="card"><div class="row"><span class="grow">Anuncios cobrados este mes</span><b>${pesos(f.ingresos || 0)}</b></div><div class="row"><span class="grow">Fondo para creadores (${f.pct ?? 50}%)</span><b>${pesos(f.fondo || 0)}</b></div><div class="row"><span class="grow">Lo que piden las vistas</span><b>${pesos(f.pedido || 0)}</b></div><div class="row"><span class="grow">Valor real por 1.000 vistas</span><b>${pesos(Math.floor((f.tarifa || r.tarifaMil) * (f.factor ?? 1)))}</b></div></div>
+  <form id="fTar"><label class="mini">Máximo por cada 1.000 vistas (pesos)</label><input id="nTar" type="number" min="0" max="100000" value="${r.tarifaMil}"><label class="mini">Porcentaje de los anuncios para el fondo</label><input id="nPct" type="number" min="0" max="90" value="${f.pct ?? 50}"><button class="btn" style="width:100%;margin-top:10px">Guardar</button></form>`);
+  $('#fTar').onsubmit = intenta(async e => { e.preventDefault(); const x = await api('/api/admin/tarifa', { tarifaMil: +$('#nTar').value, fondoPct: +$('#nPct').value }); cerrar(); toast(`Guardado: hasta ${pesos(x.tarifaMil)} por 1.000 vistas, fondo ${x.fondoPct}%`); });
 });
 
 /* ---------- Verificación ---------- */
