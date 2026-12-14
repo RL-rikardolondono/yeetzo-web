@@ -26,8 +26,8 @@ async function api(ruta, cuerpo, metodo) {
 const intenta = fn => async (...a) => { try { return await fn(...a); } catch (e) { toast(e.message); } };
 function toast(t) { const e = $('#toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(e._t); e._t = setTimeout(() => e.style.display = 'none', 2600); }
 const bg = $('#sheetBg'), sh = $('#sheet');
-function abrir(h) { sh.innerHTML = h; bg.classList.add('on'); sh.scrollTop = 0; sh.onclick = null; sh.onchange = null; }
-function cerrar() { bg.classList.remove('on'); sh.innerHTML = ''; }
+function abrir(h) { sh.innerHTML = h; bg.classList.add('on'); sh.scrollTop = 0; sh.onclick = null; sh.onchange = null; guardaAtras(); }
+function cerrar() { bg.classList.remove('on'); sh.innerHTML = ''; soltarAtras(); }
 bg.addEventListener('click', e => { if (e.target === bg) cerrar(); });
 const necesitaCuenta = () => { if (!YO) { pedirEntrada(); return true; } return false; };
 
@@ -405,7 +405,7 @@ async function pintarHistorias() {
   f.outerHTML = `<div class="stories" id="histFila"><button class="story" data-nhist>${av(YO, 's')}Su historia</button>${HIST.map((h, i) => `<button class="story ${h.items.every(x => vistas.has(x.id)) ? 'vista' : ''}" data-story="${i}">${av(h.autor, 's')}${esc(h.autor.u.slice(0, 9))}</button>`).join('')}</div>`;
 }
 $('#feed').addEventListener('click', e => { const s = e.target.closest('[data-story]'); if (s) verStory(+s.dataset.story); if (e.target.closest('[data-nhist]')) { crear.modo = 'historia'; go('crear'); } });
-function verStory(i) { sv = { i, j: 0 }; $('#storyV').classList.add('on'); pintaStory(); }
+function verStory(i) { sv = { i, j: 0 }; $('#storyV').classList.add('on'); pintaStory(); guardaAtras(); }
 function pintaStory() {
   const s = HIST[sv.i]; if (!s) return cerrarStory(); const it = s.items[sv.j];
   const vistas = new Set(JSON.parse(lee('zk_hv') || '[]')); vistas.add(it.id); guarda('zk_hv', JSON.stringify([...vistas].slice(-500)));
@@ -423,6 +423,26 @@ function pintaStory() {
 function sigStory() { const s = HIST[sv.i]; if (!s) return cerrarStory(); if (sv.j < s.items.length - 1) sv.j++; else { sv.i++; sv.j = 0; } pintaStory(); }
 function cerrarStory() { clearTimeout(sv.t); $('#storyV').classList.remove('on'); $('#storyV').innerHTML = ''; if ($('#histFila')) pintarHistorias(); }
 
+/* ---------- Botón «atrás» del teléfono (v32) ----------
+   Antes el atrás del celular sacaba de la app. Ahora, mientras haya algo abierto
+   (pantalla distinta del inicio, hoja, historia, cámara), se guarda una marca en el
+   historial: el atrás del teléfono hace lo mismo que la flecha «Volver» de la app. */
+let saltarPop = false;
+function hayAbierto() { return bg.classList.contains('on') || $('#storyV')?.classList.contains('on') || $('#camara')?.classList.contains('on') || vistaAct !== 'feed'; }
+function guardaAtras() { if (!(history.state && history.state.yz)) history.pushState({ yz: 1 }, ''); }
+function soltarAtras() { setTimeout(() => { if (!hayAbierto() && history.state && history.state.yz) { saltarPop = true; history.back(); } }, 0); }
+function atrasApp() {
+  if (bg.classList.contains('on')) return cerrar();
+  if ($('#storyV')?.classList.contains('on')) return cerrarStory();
+  if ($('#camara')?.classList.contains('on')) { if (est.panel) { est.panel = ''; return pintarEstudio(); } return cerrarCam(); }
+  if (vistaAct === 'live') { const fin = $('[data-lfin]'); if (fin) return fin.click(); const lx = $('[data-lx]'); if (lx) return lx.click(); }
+  if (vistaAct !== 'feed') { const f = atras; atras = null; return f ? f() : go(prev); }
+}
+window.addEventListener('popstate', () => {
+  if (saltarPop) { saltarPop = false; return; }
+  atrasApp();
+  setTimeout(() => { if (hayAbierto()) guardaAtras(); }, 50);
+});
 /* ---------- Navegación ---------- */
 let prev = 'feed', atras = null, vistaAct = 'feed';
 function go(v) {
@@ -440,6 +460,7 @@ function go(v) {
   if (v === 'feed') observar();
   ({ perfil: pintarPerfil, crear: pintarCrear, bandeja: pintarBandeja, buscar: pintarBuscar })[v]?.();
   $('#' + v).scrollTop = 0;
+  if (v === 'feed') soltarAtras(); else guardaAtras();
 }
 $('#nav').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v === 'amigos') { if (necesitaCuenta()) return; setFiltro('amigos'); $$('#nav button').forEach(x => x.classList.toggle('on', x === b)); return; } if (b.dataset.v === 'crear' && !crear.blob) { if (necesitaCuenta()) return; crear.modo = 'post'; crear.de = null; return abrirEstudio('camara'); } go(b.dataset.v); };
 function setFiltro(f) { filtro = f; $$('#feedTabs button').forEach(b => b.classList.toggle('on', b.dataset.f === f)); go('feed'); renderFeed(); }
@@ -873,7 +894,7 @@ async function abrirCamara() { return abrirEstudio('camara'); }
 async function abrirEstudio(modo) {
   if (necesitaCuenta()) return;
   est.modo = modo || 'camara'; est.panel = '';
-  $('#camara').classList.add('on'); pintarEstudio();
+  $('#camara').classList.add('on'); pintarEstudio(); guardaAtras();
   if (est.modo !== 'crear') await prenderCamara();
   cargarVision('cara').then(() => pintarMinis()).catch(() => {});
 }
@@ -1013,7 +1034,7 @@ const elegirSonidoEstudio = intenta(async () => {
     if (o) { const s = S(o.dataset.oir); if (au) { au.pause(); if (au._id === s.id) { au = null; return; } } au = new Audio(urlVer(s.url)); au._id = s.id; au.currentTime = +s.desde || 0; au.play().catch(() => {}); }
     if (u) { if (au) au.pause(); const s = S(u.dataset.usa); estSon = { ...s }; crear.son = s.id; crear.sonNombre = s.nombre; cerrar(); pintarEstudio(); } };
 });
-function cerrarCam() { cancelAnimationFrame(camLoop); clearInterval(estMiniT); if (camVoz) { try { camVoz.stop(); } catch (e) {} camVoz = null; } $('#camSub').textContent = ''; if (camRec) { camRec.onstop = null; camRec.stop(); camRec = null; } clearInterval(camTimer); if (estSon && estSon.au) estSon.au.pause(); apagarCamara(); $('#camara').classList.remove('on'); est.panel = ''; }
+function cerrarCam() { cancelAnimationFrame(camLoop); clearInterval(estMiniT); if (camVoz) { try { camVoz.stop(); } catch (e) {} camVoz = null; } $('#camSub').textContent = ''; if (camRec) { camRec.onstop = null; camRec.stop(); camRec = null; } clearInterval(camTimer); if (estSon && estSon.au) estSon.au.pause(); apagarCamara(); $('#camara').classList.remove('on'); est.panel = ''; soltarAtras(); }
 
 /* ---------- Bandeja ---------- */
 let btabB = 'actividad', bfil = '';
