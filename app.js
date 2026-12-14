@@ -229,7 +229,21 @@ $('#feed').addEventListener('click', e => {
 let lp; $('#feed').addEventListener('pointerdown', e => { const c = e.target.closest('.clip'); if (!c || e.button !== 0 || e.target.closest('button,a')) return; clearTimeout(lp); lp = setTimeout(() => { lp = null; if (!bg.classList.contains('on') && $('#feed').classList.contains('on')) abrirOpciones(vDe(c.dataset.id)); }, 600); });
 ['pointerup', 'pointercancel', 'pointermove'].forEach(t => $('#feed').addEventListener(t, () => { if (lp) clearTimeout(lp); }));
 $('#feed').addEventListener('contextmenu', e => { const c = e.target.closest('.clip'); if (c) { e.preventDefault(); abrirOpciones(vDe(c.dataset.id)); } });
-addEventListener('keydown', e => { if (e.key === 'Escape') { cerrar(); cerrarStory(); } if (!$('#feed').classList.contains('on') || bg.classList.contains('on') || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return; if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); $('#feed').scrollBy({ top: (e.key === 'ArrowDown' ? 1 : -1) * $('#feed').clientHeight, behavior: 'smooth' }); } });
+/* Rueda del mouse y touchpad: un video por gesto, siempre encajado (como TikTok en el computador) */
+(() => {
+  const f = $('#feed'); let bloqueo = 0, acum = 0;
+  const ir = dir => { const h = f.clientHeight, i = Math.round(f.scrollTop / h) + dir, max = f.querySelectorAll('.clip').length - 1;
+    f.scrollTo({ top: Math.max(0, Math.min(max, i)) * h, behavior: 'smooth' }); };
+  f.addEventListener('wheel', e => {
+    if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    e.preventDefault();
+    const ahora = Date.now(); if (ahora < bloqueo) { bloqueo = Math.max(bloqueo, ahora + 220); return; } // la inercia del touchpad no salta otro video
+    acum += e.deltaY; if (Math.abs(acum) < 30) return;
+    ir(acum > 0 ? 1 : -1); acum = 0; bloqueo = ahora + 650;
+  }, { passive: false });
+  window.__irClip = ir;
+})();
+addEventListener('keydown', e => { if (e.key === 'Escape') { cerrar(); cerrarStory(); } if (!$('#feed').classList.contains('on') || bg.classList.contains('on') || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return; if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); window.__irClip(e.key === 'ArrowDown' ? 1 : -1); } });
 
 /* clics globales */
 document.addEventListener('click', e => {
