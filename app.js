@@ -99,6 +99,9 @@ $('#fCrear').onsubmit = async e => {
 };
 $('#cListo').onclick = async () => {
   eMsg('');
+  const falta = [['#cCodigo', 'Escriba el código que le llegó al correo.']].concat(modoCuenta === 'recuperar' ? [] : [['#cNombre', 'Escriba su nombre.'], ['#cU', 'Escoja un nombre de usuario.'], ['#cNac', 'Escriba su fecha de nacimiento.']])
+    .concat([['#cClave', 'Cree su contraseña de Yeetzo (mínimo 8 caracteres).']]).find(([s]) => !$(s).value.trim());
+  if (falta) { eMsg(falta[1]); $(falta[0]).focus(); return; }
   const base = { correo: $('#cCorreo').value.trim(), codigo: $('#cCodigo').value.trim(), clave: $('#cClave').value };
   try {
     const r = modoCuenta === 'recuperar' ? await api('/api/cuenta/recuperar', base)
@@ -435,7 +438,7 @@ async function pintarBuscar() {
   if (!bq) {
     const t = await api('/api/tendencias').catch(() => ({ etiquetas: [] }));
     cu.innerHTML = `${hist.length ? `<h3>Recientes <button class="mini" style="float:right" data-borrah>Borrar todo</button></h3><div class="chips" style="flex-wrap:wrap">${hist.map(h => `<button class="chip" data-q="${esc(h)}"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> ${esc(h)}</button>`).join('')}</div>` : ''}
-    <h3>Tendencias</h3>${t.etiquetas.map((x, i) => `<button class="opt" data-tag="${esc(x.t)}"><b style="color:var(--cl)">${i + 1}</b> #${esc(x.t)}<span class="mini grow" style="text-align:right">${fmt(x.n)} videos</span></button>`).join('') || '<p class="mini">Aún no hay tendencias.</p>'}
+    <h3>Tendencias</h3>${t.etiquetas.map((x, i) => `<button class="opt" data-tag="${esc(x.t)}"><b style="color:var(--cl)">${i + 1}</b> #${esc(x.t)}<span class="mini grow" style="text-align:right">${fmt(x.n)} ${+x.n === 1 ? 'video' : 'videos'}</span></button>`).join('') || '<p class="mini">Aún no hay tendencias.</p>'}
     <h3>Sonidos</h3><div id="bSon"><div class="giro"></div></div>`;
     api('/api/sonidos').then(r => { const b = $('#bSon'); if (b) b.innerHTML = r.sonidos.slice(0, 12).map(x => `<button class="opt" data-sonido="${esc(x.id)}"><span class="disc" style="animation:none;width:36px;height:36px"><i style="background:${colDe(x.id)}"></i></span><span class="grow">${esc(x.nombre)}</span><span class="mini">${fmt(x.videos)} videos</span></button>`).join('') || '<p class="mini">Aún no hay sonidos. Suba el suyo al crear un video.</p>'; }).catch(() => {});
   } else {
@@ -445,7 +448,7 @@ async function pintarBuscar() {
     const out = { principal: (U_ ? U_ : '') + (r.videos.length ? '<h3>Videos</h3><div class="grid3">' + r.videos.map(v => tile(v)).join('') + '</div>' : '') || vac, usuarios: U_ || vac,
       videos: r.videos.length ? '<div class="grid3">' + r.videos.map(v => tile(v)).join('') + '</div>' : vac,
       sonidos: r.sonidos.map(s => `<button class="opt" data-sonido="${s.id}"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg> ${esc(s.nombre)}</button>`).join('') || vac,
-      etiquetas: r.etiquetas.map(t => `<button class="opt" data-tag="${esc(t.t)}"># ${esc(t.t)}<span class="mini grow" style="text-align:right">${fmt(t.n)} videos</span></button>`).join('') || vac,
+      etiquetas: r.etiquetas.map(t => `<button class="opt" data-tag="${esc(t.t)}"># ${esc(t.t)}<span class="mini grow" style="text-align:right">${fmt(t.n)} ${+t.n === 1 ? 'video' : 'videos'}</span></button>`).join('') || vac,
       live: r.lives.map(l => `<button class="opt" data-live="${esc(l.id)}"><span class="tag ad" style="background:var(--hot);color:#fff">LIVE</span>${esc(l.titulo)} · ${uname(l.autor)}</button>`).join('') || vac,
       tienda: vac }[btab];
     cu.innerHTML = `<div class="subtabs">${[['principal', 'Principal'], ['usuarios', 'Usuarios'], ['videos', 'Videos'], ['sonidos', 'Sonidos'], ['live', 'LIVE'], ['etiquetas', 'Etiquetas']].map(([k, n]) => `<button class="${btab === k ? 'on' : ''}" data-bt="${k}">${n}</button>`).join('')}</div>${out}`;
@@ -503,7 +506,7 @@ const listaSeg = intenta(async (id, t) => {
 let lvPoll = null, lvSala = null, lvActual = null, lvRivalSala = null, lvEstadoT = null;
 const verLives = intenta(async () => {
   const r = await api('/api/lives');
-  extra(`${backBar('LIVE')}<button class="btn" style="width:100%;margin-bottom:12px" data-golive>● Iniciar mi LIVE</button>
+  extra(`${backBar('LIVE')}${YO && YO.teen ? '' : `<button class="btn" style="width:100%;margin-bottom:12px" data-golive><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="currentColor" stroke="none"/></svg> Iniciar mi LIVE</button>`}
   ${r.lives.length ? `<div class="grid2">${r.lives.map(l => `<button class="pcard" data-live="${esc(l.id)}"><div class="im" style="background:radial-gradient(120% 90% at 50% 20%,#1B3A66,#040D1A 75%);font:800 16px Sora;padding:10px;position:relative"><span class="tag ad" style="background:var(--hot);color:#fff;position:absolute;top:8px;left:8px">LIVE</span>${esc(l.titulo)}</div><div class="t">${uname(l.autor)}<div class="mini"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> ${fmt(l.espectadores)}</div></div></button>`).join('')}</div>` : vacio('No hay nadie en LIVE ahora mismo.')}`);
   $('#extra').onclick = intenta(async e => { const l = e.target.closest('[data-live]'); if (e.target.closest('[data-golive]')) return miLive();
     if (!l) return; const lv = r.lives.find(x => x.id === l.dataset.live);
@@ -652,7 +655,7 @@ function pintarCrear() {
   <div class="chips" style="justify-content:center">${[['post', 'Video'], ['foto', 'Foto'], ['historia', 'Historia']].map(([k, n]) => `<button class="chip ${(crear.modo === k || (k === 'post' && /duo|unir/.test(crear.modo))) ? 'on' : ''}" data-modo="${k}">${n}</button>`).join('')}</div>
   <div class="card">
    ${de ? `<div class="row" style="margin-bottom:10px"><div style="width:70px">${tile(de)}</div><span class="mini grow">${crear.modo === 'duo' ? 'Su video saldrá al lado de este' : 'Su video empezará después de un fragmento de este'}</span></div>` : ''}
-   <div class="row">${crear.modo !== 'foto' ? '<button class="btn grow" id="abrirCam">● Grabar</button>' : ''}<label class="btn ghost grow" style="text-align:center" for="archivo">${crear.file ? 'Cambiar archivo' : 'Subir de la galería'}</label></div>
+   <div class="row">${crear.modo !== 'foto' ? '<button class="btn grow" id="abrirCam"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="currentColor" stroke="none"/></svg> Grabar</button>' : ''}<label class="btn ghost grow" style="text-align:center" for="archivo">${crear.file ? 'Cambiar archivo' : 'Subir de la galería'}</label></div>
    <input type="file" id="archivo" accept="${crear.modo === 'foto' ? 'image/*' : crear.modo === 'historia' ? 'image/*,video/*' : 'video/*'}" hidden>
    <p class="mini">Videos hasta 10 minutos y 300 MB.</p>
    <div style="position:relative;display:${crear.blob ? 'block' : 'none'}">${crear.blob ? (crear.tipo === 'foto' ? `<img src="${crear.blob}" alt="Vista previa" style="width:100%;max-height:320px;object-fit:contain;border-radius:12px;filter:${crear.fil}">` : `<video id="vista" src="${crear.blob}" controls playsinline style="width:100%;max-height:320px;border-radius:12px;background:#000;filter:${crear.fil}"></video>`) : ''}${crear.txt ? `<div class="overlay" style="font-size:18px">${esc(crear.txt)}</div>` : ''}</div>
@@ -665,7 +668,7 @@ function pintarCrear() {
   ${crear.modo === 'historia' ? '' : `<div class="card">
    <textarea id="texto" rows="3" maxlength="2200" placeholder="Describa su publicación… #etiquetas @personas" aria-label="Descripción">${esc(crear.texto)}</textarea>
    <div class="chips">${['#humor', '#baile', '#cocina', '#viajes', '#fitness'].map(t => `<button class="chip" data-add="${t}">${t}</button>`).join('')}</div>
-   <p class="mini" style="margin:8px 0 4px">Sonido</p><div class="chips"><button class="chip ${!crear.son ? 'on' : ''}" data-s="">Original</button>${crear.son ? `<button class="chip on" data-s="${esc(crear.son)}">♪ ${esc((crear.sonNombre || '').slice(0, 40))}</button>` : ''}<button class="chip" data-elegirson>♪ Elegir sonido</button><button class="chip" data-subirson>⬆ Subir mi sonido</button></div><input type="file" id="sonFile" accept="audio/*" hidden>
+   <p class="mini" style="margin:8px 0 4px">Sonido</p><div class="chips"><button class="chip ${!crear.son ? 'on' : ''}" data-s="">Original</button>${crear.son ? `<button class="chip on" data-s="${esc(crear.son)}">♪ ${esc((crear.sonNombre || '').slice(0, 40))}</button>` : ''}<button class="chip" data-elegirson><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg> Elegir sonido</button><button class="chip" data-subirson><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg> Subir mi sonido</button></div><input type="file" id="sonFile" accept="audio/*" hidden>
    ${crear.tipo === 'video' ? `<p class="mini" style="margin:10px 0 4px">Subtítulos ${crear.subs.length ? '(creados al grabar; puede corregirlos)' : '(escriba una frase por línea)'}</p><textarea id="cSubs" rows="3" maxlength="3000" placeholder="Una frase por línea; se reparten a lo largo del video" aria-label="Subtítulos">${esc(crear.subs.map(x => x.txt).join('\n'))}</textarea>` : ''}
    <label class="toggle"><span class="grow">Programar publicación</span><input type="checkbox" class="sw" id="cProgOn" ${crear.prog ? 'checked' : ''}></label><input type="datetime-local" id="cProg" value="${esc(crear.prog)}" style="display:${crear.prog ? '' : 'none'}" aria-label="Fecha y hora">
    <label class="row" style="margin-top:10px"><span class="grow">Quién puede verlo</span><select id="cPriv" style="width:auto">${[['todos', 'Todos'], ['amigos', 'Amigos'], ['yo', 'Solo yo']].map(([v, n]) => `<option value="${v}" ${crear.priv === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
@@ -881,7 +884,7 @@ function pintarEstudio() {
   } else {
     cuerpo = `<div class="est-live">${est.panel ? '' : `<input id="estTitLive" maxlength="80" placeholder="Agregue un título para su LIVE" value="${esc(est.titulo)}" aria-label="Título del LIVE">`}
       <div class="est-rejilla">${herramienta('girar', ICO.girar, 'Girar')}${herramienta('mejorar', ICO.mejorar, 'Mejorar')}${herramienta('efectos', ICO.efectos, 'Efectos')}${herramienta('filtros', ICO.filtros, 'Filtros')}${herramienta('compartir', ICO.compartir, 'Compartir')}</div>
-      <button class="est-emitir" data-ea="emitir">Emitir LIVE</button></div>`;
+      ${YO && YO.teen ? '<p class="est-nota">Transmitir en LIVE es para mayores de 18 años. Puede ver los LIVE de otras personas.</p>' : '<button class="est-emitir" data-ea="emitir">Emitir LIVE</button>'}</div>`;
   }
   E.className = 'estudio modo-' + m + (est.panel ? ' con-panel' : '');
   E.innerHTML = arriba + cuerpo + (est.panel && !grabando ? `<div class="est-velo" data-ea="cerrarpanel"></div><div class="est-panel-c"><div class="est-asa" data-ea="cerrarpanel"></div><div class="est-panel" id="estPanel"></div></div>` : '') + (grabando ? '' : tabs) + '<div class="est-cuenta" id="estCuenta"></div>';
