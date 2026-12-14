@@ -13,7 +13,7 @@ const guarda = (k, v) => { try { v == null ? localStorage.removeItem(k) : localS
 const lee = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 let TOK = lee('zk_tok'), YO = null, COINS = null;
 let cfgL = {}; try { cfgL = JSON.parse(lee('zk_cfg') || '{}'); } catch (e) {}
-cfgL = { vel: 1, subs: false, autoscroll: false, ...cfgL };
+cfgL = { vel: 1, autoscroll: false, ...cfgL };
 const guardaCfg = () => guarda('zk_cfg', JSON.stringify(cfgL));
 
 async function api(ruta, cuerpo, metodo) {
@@ -26,7 +26,7 @@ async function api(ruta, cuerpo, metodo) {
 const intenta = fn => async (...a) => { try { return await fn(...a); } catch (e) { toast(e.message); } };
 function toast(t) { const e = $('#toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(e._t); e._t = setTimeout(() => e.style.display = 'none', 2600); }
 const bg = $('#sheetBg'), sh = $('#sheet');
-function abrir(h) { sh.innerHTML = h; bg.classList.add('on'); sh.scrollTop = 0; sh.onclick = null; }
+function abrir(h) { sh.innerHTML = h; bg.classList.add('on'); sh.scrollTop = 0; sh.onclick = null; sh.onchange = null; }
 function cerrar() { bg.classList.remove('on'); sh.innerHTML = ''; }
 bg.addEventListener('click', e => { if (e.target === bg) cerrar(); });
 const necesitaCuenta = () => { if (!YO) { pedirEntrada(); return true; } return false; };
@@ -120,18 +120,21 @@ async function renderFeed() {
   if (filtro === 'amigos') pintarHistorias();
   f.scrollTop = 0; observar();
 }
+const infoSon = v => v.sonidoInfo ? [v.sonidoInfo.nombre, colDe(v.sonidoInfo.id)] : SON[v.sonido];
 function clipHTML(v) {
-  const s = SON[v.sonido], p = v.producto;
+  const s = infoSon(v), p = v.producto;
   const media = v.tipo === 'foto' ? `<img class="ph" src="${esc(urlVer(v.url))}" alt="" style="filter:${esc(v.filtro)}">` : `<video src="${esc(urlVer(v.url))}" ${v.poster ? `poster="${esc(urlVer(v.poster))}"` : ''} loop playsinline muted preload="metadata" style="filter:${esc(v.filtro)}"></video>`;
-  return `<article class="clip" data-id="${esc(v.id)}">${media}<div class="shade"></div>
+  return `<article class="clip" data-id="${esc(v.id)}"${v.promo ? ` data-promo="${esc(v.promo)}"` : ''}>${media}<div class="shade"></div>
+  ${v.audio_sonido && v.sonidoInfo && v.sonidoInfo.url ? `<audio class="pista" src="${esc(urlVer(v.sonidoInfo.url))}" loop preload="none" data-desde="${+v.sonidoInfo.desde || 0}"></audio>` : ''}
+  ${v.subs && v.subs.length ? '<div class="subt" aria-live="off"></div>' : ''}
   ${v.overlay ? `<div class="overlay">${esc(v.overlay)}</div>` : ''}
   <button class="pill" data-a="sonar" style="position:absolute;top:100px;left:14px;z-index:3">🔇 Sonido</button>
   ${cfgL.vel !== 1 ? `<span class="pill speed">${cfgL.vel}x</span>` : ''}
   <div class="meta">
-   ${v.yoRepost ? '<div class="mini" style="color:#fff">↻ Usted lo reposteó</div>' : ''}${v.duo_de ? '<span class="tag lista">Dúo</span>' : ''}${v.union_de ? '<span class="tag lista">Unido</span>' : ''}
+   ${v.promo ? '<span class="tag patro">Patrocinado</span>' : ''}${v.yoRepost ? '<div class="mini" style="color:#fff">↻ Usted lo reposteó</div>' : ''}${v.duo_de ? '<span class="tag lista">Dúo</span>' : ''}${v.union_de ? '<span class="tag lista">Unido</span>' : ''}
    <div class="u" data-perfil="${esc(v.autor.id)}">${uname(v.autor)} <small class="mini">· ${hace(v.creado)}</small></div>
    <p>${rich(v.texto)}</p>
-   ${s ? `<div class="snd" data-sonido="${v.sonido}">♪ <span>${esc(s[0])}</span></div>` : ''}
+   ${s ? `<div class="snd" data-sonido="${esc(v.sonido)}">♪ <span>${esc(s[0])}</span></div>` : v.tipo === 'video' ? `<div class="snd" data-sonido="${esc('v:' + v.id)}">♪ <span>Sonido original — @${esc(v.autor.u)}</span></div>` : ''}
    ${p ? `<button class="prod" data-prod="${esc(p.id)}">🛍 ${esc(p.nombre)} · <b>${pesos(p.precio)}</b></button>` : ''}
   </div>
   <div class="rail">
@@ -141,7 +144,7 @@ function clipHTML(v) {
    <button data-a="save" class="${v.yoGuardo ? 'saved' : ''}" aria-label="Favoritos">${I.save}<span>${v.yoGuardo ? 'Guardado' : 'Guardar'}</span></button>
    ${v.mio ? '' : `<button data-a="regalo" aria-label="Regalar SkyCoins">${I.gift}<span>Regalo</span></button>`}
    <button data-a="share" aria-label="Compartir">${I.share}<span>${fmt(v.shares)}</span></button>
-   ${s ? `<button data-sonido="${v.sonido}" aria-label="Sonido"><span class="disc"><i style="background:${s[1]}"></i></span></button>` : ''}
+   ${s || v.tipo === 'video' ? `<button data-sonido="${esc(s ? v.sonido : 'v:' + v.id)}" aria-label="Sonido"><span class="disc"><i style="background:${s ? s[1] : colDe(v.id)}"></i></span></button>` : ''}
   </div><div class="prog"><i></i></div></article>`;
 }
 let io, actual = null, sonido = false;
@@ -149,9 +152,10 @@ function observar() {
   if (io) io.disconnect();
   io = new IntersectionObserver(es => es.forEach(e => {
     const c = e.target, vd = c.querySelector('video');
-    if (e.isIntersecting) { actual = c; c._t0 = performance.now(); if (vd) { vd.muted = !sonido; vd.playbackRate = cfgL.vel; vd.play().catch(() => {}); } api('/api/videos/' + c.dataset.id + '/vista', {}).catch(() => {});
+    const pa = c.querySelector('audio.pista');
+    if (e.isIntersecting) { actual = c; c._t0 = performance.now(); if (vd) { vd.muted = !sonido || !!pa; vd.playbackRate = cfgL.vel; vd.play().catch(() => {}); } if (pa) { pa.muted = !sonido; pa.currentTime = +pa.dataset.desde || 0; pa.play().catch(() => {}); } api('/api/videos/' + c.dataset.id + '/vista', {}).catch(() => {});
       if (c === $$('#feed .clip').slice(-3)[0] && filtro === 'parati' && !fin) cargarFeed(true).then(agregarNuevos).catch(() => {}); }
-    else { if (vd) vd.pause(); if (actual === c) actual = null; }
+    else { if (vd) vd.pause(); if (pa) pa.pause(); if (actual === c) actual = null; }
   }), { threshold: .6 });
   $$('#feed .clip').forEach(c => io.observe(c));
 }
@@ -163,6 +167,7 @@ function agregarNuevos() { const ya = new Set($$('#feed .clip').map(c => c.datas
       const a = v && v.ini || 0, b = v && v.fin > a ? v.fin : vd.duration;
       if (vd.currentTime < a - .2 || vd.currentTime > b) { vd.currentTime = a; if (cfgL.autoscroll && !vd.paused) $('#feed').scrollBy({ top: $('#feed').clientHeight, behavior: 'smooth' }); }
       if (bar) bar.style.width = ((vd.currentTime - a) / (b - a) * 100) + '%';
+      const st = actual.querySelector('.subt'); if (st && v && v.subs) { const tt = vd.currentTime - a, sb = v.subs.find(x => tt >= x.t0 && tt <= x.t1 + .3); const tx = (cfgL.subs !== false && sb) ? sb.txt : ''; if (st.textContent !== tx) st.textContent = tx; st.style.display = tx ? '' : 'none'; }
     }
   }
   requestAnimationFrame(tick);
@@ -175,16 +180,17 @@ $('#feed').addEventListener('click', e => {
   if (e.target.closest('[data-crear]')) return go('crear');
   const ir = e.target.closest('[data-ir]'); if (ir) return setFiltro(ir.dataset.ir);
   const clip = e.target.closest('.clip'); if (!clip) return; const id = clip.dataset.id, v = vDe(id);
+  if (clip.dataset.promo && !clip._clic) { clip._clic = 1; api('/api/promos/' + clip.dataset.promo + '/clic', {}).catch(() => {}); }
   const b = e.target.closest('button[data-a]');
   if (!b) {
     if (e.target.closest('a,[data-perfil],[data-sonido],[data-prod]')) return;
     const now = Date.now();
     if (clip._last && now - clip._last < 300) { clearTimeout(clip._tm); like(id, true); const r = clip.getBoundingClientRect(), p = document.createElement('span'); p.className = 'pop'; p.textContent = '❤'; p.style.left = (e.clientX - r.left - 45) + 'px'; p.style.top = (e.clientY - r.top - 60) + 'px'; clip.appendChild(p); setTimeout(() => p.remove(), 800); }
-    else clip._tm = setTimeout(() => { const vd = clip.querySelector('video'); if (vd) { vd.paused ? vd.play() : vd.pause(); clip.classList.toggle('paused', vd.paused); } }, 300);
+    else clip._tm = setTimeout(() => { const vd = clip.querySelector('video'), pa = clip.querySelector('audio.pista'); if (vd) { vd.paused ? vd.play() : vd.pause(); if (pa) vd.paused ? pa.pause() : pa.play().catch(() => {}); clip.classList.toggle('paused', vd.paused); } }, 300);
     clip._last = now; return;
   }
   const a = b.dataset.a;
-  if (a === 'sonar') { sonido = !sonido; $$('#feed video').forEach(x => x.muted = true); const vd = clip.querySelector('video'); if (vd) vd.muted = !sonido; $$('[data-a="sonar"]').forEach(x => x.textContent = sonido ? '🔊 Sonido' : '🔇 Sonido'); }
+  if (a === 'sonar') { sonido = !sonido; $$('#feed video, #feed audio').forEach(x => x.muted = true); const vd = clip.querySelector('video'), pa = clip.querySelector('audio.pista'); if (pa) { pa.muted = !sonido; pa.play().catch(() => {}); } else if (vd) vd.muted = !sonido; $$('[data-a="sonar"]').forEach(x => x.textContent = sonido ? '🔊 Sonido' : '🔇 Sonido'); }
   if (a === 'like') like(id);
   if (a === 'save') guardarEn(v);
   if (a === 'seguir') { if (v.mio) return go('perfil'); if (!v.yoSigo) seguir(v.autor.id).then(s => { if (s != null) lista.filter(x => x.autor.id === v.autor.id).forEach(x => reemplazar({ ...x, yoSigo: s })); }); else verPerfil(v.autor.id); }
@@ -205,7 +211,7 @@ document.addEventListener('click', e => {
   const so = e.target.closest('[data-sonido]'); if (so) { cerrar(); return verSonido(so.dataset.sonido); }
   const pr = e.target.closest('[data-prod]'); if (pr) return verProducto(pr.dataset.prod);
   const vv = e.target.closest('[data-ver]'); if (vv) { cerrar(); return verVideo(vv.dataset.ver); }
-  if (e.target.closest('[data-back]')) go(prev);
+  if (e.target.closest('[data-back]')) { const f = atras; atras = null; f ? f() : go(prev); }
 });
 const verVideo = intenta(async id => { let v = vDe(id); if (!v) { v = (await api('/api/videos/' + id)).video; lista.unshift(v); } go('feed'); if (!$(`.clip[data-id="${CSS.escape(id)}"]`)) { const d = document.createElement('div'); d.innerHTML = clipHTML(v); $('#feed').prepend(d.firstElementChild); observar(); } $(`.clip[data-id="${CSS.escape(id)}"]`).scrollIntoView(); });
 
@@ -215,20 +221,27 @@ function abrirOpciones(v) {
   abrir(`<h3>Opciones</h3>
   <div class="row" style="justify-content:space-between"><span>Velocidad</span><div class="chips" style="margin:0">${[0.5, 1, 1.5, 2].map(x => `<button class="chip ${cfgL.vel === x ? 'on' : ''}" data-vel="${x}">${x}x</button>`).join('')}</div></div>
   <label class="toggle"><span class="grow">Pasar al siguiente video solo</span><input type="checkbox" class="sw" id="oAuto" ${cfgL.autoscroll ? 'checked' : ''}></label>
+  ${v.subs && v.subs.length ? `<label class="toggle"><span class="grow">Subtítulos</span><input type="checkbox" class="sw" id="oSubs" ${cfgL.subs !== false ? 'checked' : ''}></label>` : ''}
   <button class="opt" data-o="noint">🚫 No me interesa</button><button class="opt" data-o="guardar">▤ Guardar en una colección</button>
-  ${v.tipo === 'video' ? '<button class="opt" data-o="desc">⬇ Descargar</button>' : ''}<button class="opt" data-o="den">⚑ Denunciar</button>
+  ${v.tipo === 'video' ? `<button class="opt" data-o="usar">♪ Usar este sonido</button>${v.descargable || v.mio ? '<button class="opt" data-o="desc">⬇ Descargar con marca Yeetzo</button>' : ''}` : ''}
+  ${v.mio && v.priv === 'todos' ? '<button class="opt" data-o="promo">🚀 Promocionar este video</button>' : ''}
+  ${v.promo ? `<button class="opt" data-o="silen">🔕 No mostrar anuncios de @${esc(v.autor.u)}</button>` : ''}<button class="opt" data-o="den">⚑ Denunciar</button>
   ${v.mio ? '<button class="opt" data-o="borrar">🗑 Eliminar mi video</button>' : `<button class="opt" data-o="bloq">⛔ Bloquear a @${esc(v.autor.u)}</button>`}`);
   sh.onclick = intenta(async e => {
     const x = e.target.closest('[data-vel]'); if (x) { cfgL.vel = +x.dataset.vel; guardaCfg(); $$('#sheet [data-vel]').forEach(c => c.classList.toggle('on', c === x)); $$('#feed video').forEach(y => y.playbackRate = cfgL.vel); return; }
     const o = e.target.closest('[data-o]'); if (!o) return; const w = o.dataset.o;
     if (w === 'noint') { lista = lista.filter(y => y.id !== v.id); $(`.clip[data-id="${CSS.escape(v.id)}"]`)?.remove(); cerrar(); toast('Le mostraremos menos videos como este'); }
     if (w === 'guardar') guardarEn(v, true);
-    if (w === 'desc') { const a = document.createElement('a'); a.href = urlVer(v.url); a.download = 'yeetzo-' + v.id + '.mp4'; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); cerrar(); }
+    if (w === 'desc') { cerrar(); descargarConMarca(v); }
+    if (w === 'usar') { cerrar(); crear.son = v.sonido && v.audio_sonido ? v.sonido : 'v:' + v.id; crear.sonNombre = (infoSon(v) || ['Sonido original — @' + v.autor.u])[0]; go('crear'); }
+    if (w === 'promo') { cerrar(); promocionar(v); }
+    if (w === 'silen') { if (necesitaCuenta()) return; const sil = [...new Set([...((YO.cfg || {}).silenciados || []), v.autor.id])]; YO = (await api('/api/perfil', { cfg: { silenciados: sil } })).yo; cerrar(); toast('No verá más anuncios de @' + v.autor.u); }
     if (w === 'den') denunciar(v);
     if (w === 'bloq') { if (necesitaCuenta()) return; await api(`/api/usuarios/${v.autor.id}/bloquear`, {}); cerrar(); toast('Bloqueó a @' + v.autor.u); renderFeed(); }
     if (w === 'borrar') { await api(`/api/videos/${v.id}/borrar`, {}); cerrar(); toast('Video eliminado'); renderFeed(); }
   });
   $('#oAuto').onchange = e => { cfgL.autoscroll = e.target.checked; guardaCfg(); };
+  const os = $('#oSubs'); if (os) os.onchange = e => { cfgL.subs = e.target.checked; guardaCfg(); };
 }
 function denunciar(v) {
   if (necesitaCuenta()) return;
@@ -364,8 +377,9 @@ function sigStory() { const s = HIST[sv.i]; if (!s) return cerrarStory(); if (sv
 function cerrarStory() { clearTimeout(sv.t); $('#storyV').classList.remove('on'); $('#storyV').innerHTML = ''; if ($('#histFila')) pintarHistorias(); }
 
 /* ---------- Navegación ---------- */
-let prev = 'feed';
+let prev = 'feed', atras = null;
 function go(v) {
+  if (v !== 'extra') atras = null;
   if (v !== 'extra' && v !== 'live') prev = v;
   if (['crear', 'bandeja', 'perfil'].includes(v) && necesitaCuenta()) return;
   $$('.view').forEach(x => x.classList.toggle('on', x.id === v));
@@ -382,7 +396,7 @@ function setFiltro(f) { filtro = f; $$('#feedTabs button').forEach(b => b.classL
 $('#feedTabs').onclick = e => { const b = e.target.closest('button'); if (b) setFiltro(b.dataset.f); };
 $('#btnBuscar').onclick = () => go('buscar');
 $('#btnLive').onclick = () => verLives();
-function extra(h) { $('#extra').innerHTML = h; $('#extra').onclick = null; go('extra'); }
+function extra(h) { const x = $('#extra'); x.innerHTML = h; x.onclick = null; x.onchange = null; x.onsubmit = null; go('extra'); }
 
 /* ---------- Buscar, etiquetas, sonidos ---------- */
 let bq = '', btab = 'principal', bres = null;
@@ -395,7 +409,8 @@ async function pintarBuscar() {
     const t = await api('/api/tendencias').catch(() => ({ etiquetas: [] }));
     cu.innerHTML = `${hist.length ? `<h3>Recientes <button class="mini" style="float:right" data-borrah>Borrar todo</button></h3><div class="chips" style="flex-wrap:wrap">${hist.map(h => `<button class="chip" data-q="${esc(h)}">🕘 ${esc(h)}</button>`).join('')}</div>` : ''}
     <h3>Tendencias</h3>${t.etiquetas.map((x, i) => `<button class="opt" data-tag="${esc(x.t)}"><b style="color:var(--cl)">${i + 1}</b> #${esc(x.t)}<span class="mini grow" style="text-align:right">${fmt(x.n)} videos</span></button>`).join('') || '<p class="mini">Aún no hay tendencias.</p>'}
-    <h3>Sonidos</h3>${Object.entries(SON).map(([k, s]) => `<button class="opt" data-sonido="${k}"><span class="disc" style="animation:none;width:36px;height:36px"><i style="background:${s[1]}"></i></span><span class="grow">${esc(s[0])}</span></button>`).join('')}`;
+    <h3>Sonidos</h3><div id="bSon"><div class="giro"></div></div>`;
+    api('/api/sonidos').then(r => { const b = $('#bSon'); if (b) b.innerHTML = r.sonidos.slice(0, 12).map(x => `<button class="opt" data-sonido="${esc(x.id)}"><span class="disc" style="animation:none;width:36px;height:36px"><i style="background:${colDe(x.id)}"></i></span><span class="grow">${esc(x.nombre)}</span><span class="mini">${fmt(x.videos)} videos</span></button>`).join('') || '<p class="mini">Aún no hay sonidos. Suba el suyo al crear un video.</p>'; }).catch(() => {});
   } else {
     if (!bres) { cu.innerHTML = '<div class="giro"></div>'; try { bres = await api('/api/buscar?q=' + encodeURIComponent(bq)); } catch (e) { cu.innerHTML = vacio(esc(e.message)); return; } }
     const r = bres, vac = '<p class="mini">Sin resultados.</p>';
@@ -417,10 +432,12 @@ const verTag = intenta(async t => {
   $('#extra').onclick = e => { if (e.target.closest('[data-crearcon]')) { crear.texto = r.etiqueta + ' '; go('crear'); } };
 });
 const verSonido = intenta(async id => {
-  const r = await api('/api/sonido/' + id), s = SON[id];
-  extra(`${backBar('Sonido')}<div class="row"><span class="disc" style="width:86px;height:86px"><i style="background:${s[1]};width:30px;height:30px"></i></span><div class="grow"><h2 style="margin:0;font-size:20px">${esc(s[0])}</h2><div class="mini">${fmt(r.videos.length)} videos</div></div></div>
+  const r = await api('/api/sonido/' + encodeURIComponent(id)), s = r.sonido;
+  extra(`${backBar('Sonido')}<div class="row"><span class="disc" style="width:86px;height:86px"><i style="background:${colDe(s.id)};width:30px;height:30px"></i></span><div class="grow"><h2 style="margin:0;font-size:20px">${esc(s.nombre)}</h2><div class="mini">${fmt(r.videos.length)} videos</div>${s.url ? '<button class="btn sm ghost" data-oir style="margin-top:6px">▶ Escuchar</button>' : ''}</div></div>
   <button class="btn" style="width:100%;margin:14px 0" data-usar>Usar este sonido</button><div class="grid3">${r.videos.map(v => tile(v)).join('')}</div>`);
-  $('#extra').onclick = e => { if (e.target.closest('[data-usar]')) { crear.son = id; go('crear'); } };
+  let au = null;
+  $('#extra').onclick = e => { if (e.target.closest('[data-usar]')) { if (au) au.pause(); crear.son = s.id; crear.sonNombre = s.nombre; go('crear'); }
+    const o = e.target.closest('[data-oir]'); if (o) { if (!au) { au = new Audio(urlVer(s.url)); au.currentTime = +s.desde || 0; } if (au.paused) { au.play().catch(() => {}); o.textContent = '⏸ Pausar'; } else { au.pause(); o.textContent = '▶ Escuchar'; } } };
 });
 
 /* ---------- Perfil de otras personas ---------- */
@@ -432,11 +449,12 @@ const verPerfil = intenta(async k => {
   <h2 style="margin:10px 0 2px">${uname(p)}</h2><p class="mini" style="margin:0">${esc(p.bio)}</p>${p.link ? `<a class="mini" style="color:var(--cl)" href="${esc(/^https?:/.test(p.link) ? p.link : 'https://' + p.link)}" target="_blank" rel="noopener nofollow">🔗 ${esc(p.link)}</a>` : ''}
   <div class="row" style="justify-content:center;gap:28px;margin:14px 0"><button data-lst="siguiendo"><b>${fmt(p.siguiendo)}</b><div class="mini">Siguiendo</div></button><button data-lst="seguidores"><b>${fmt(p.seguidores)}</b><div class="mini">Seguidores</div></button><div><b>${fmt(p.likes)}</b><div class="mini">Me gusta</div></div></div>
   <div class="row" style="justify-content:center">${r.bloqueado ? `<button class="btn" data-desbloq>Desbloquear</button>` : `<button class="btn ${r.yoSigo ? 'ghost' : ''}" data-fol>${r.yoSigo ? (r.meSigue ? 'Amigos' : 'Siguiendo') : r.meSigue ? 'Seguir también' : 'Seguir'}</button><button class="btn ghost" data-dm>Mensaje</button>${p.teen ? '' : '<button class="btn ghost" data-reg aria-label="Regalar">🎁</button>'}<button class="btn ghost" data-mas aria-label="Más">⋯</button>`}</div></div>
-  ${r.privada ? vacio('🔒 Esta cuenta es privada. Sígala para ver sus videos.') : `<div class="subtabs"><button class="${tab === 'videos' ? 'on' : ''}" data-pt="videos">Videos</button><button class="${tab === 'reposts' ? 'on' : ''}" data-pt="reposts">Reposts</button></div>
-  <div class="grid3">${(tab === 'videos' ? r.videos : r.reposts).map(v => tile(v)).join('') || '<p class="mini">Sin videos.</p>'}</div>`}`);
-  pint();
+  ${r.privada ? vacio('🔒 Esta cuenta es privada. Sígala para ver sus videos.') : `<div class="subtabs"><button class="${tab === 'videos' ? 'on' : ''}" data-pt="videos">Videos</button><button class="${tab === 'reposts' ? 'on' : ''}" data-pt="reposts">Reposts</button><button class="${tab === 'preg' ? 'on' : ''}" data-pt="preg">Preguntas</button></div>
+  ${tab === 'preg' ? '<div id="pregCaja"><div class="giro"></div></div>' : `<div class="grid3">${(tab === 'videos' ? r.videos : r.reposts).map(v => tile(v)).join('') || '<p class="mini">Sin videos.</p>'}</div>`}`}`);
+  const pint2 = () => { pint(); const c = $('#pregCaja'); if (c) pintarPreguntas(c, p).catch(er => c.innerHTML = vacio(esc(er.message))); };
+  pint2();
   const manejar = intenta(async e => {
-    const pt = e.target.closest('[data-pt]'); if (pt) { tab = pt.dataset.pt; pint(); $('#extra').onclick = manejar; return; }
+    const pt = e.target.closest('[data-pt]'); if (pt) { tab = pt.dataset.pt; pint2(); $('#extra').onclick = manejar; return; }
     if (e.target.closest('[data-fol]')) { const s = await seguir(p.id); if (s != null) verPerfil(p.id); }
     if (e.target.closest('[data-dm]')) { if (!necesitaCuenta()) abrirChat(p.id); }
     if (e.target.closest('[data-reg]')) abrirRegalo(p, {});
@@ -474,17 +492,41 @@ const entrarLive = intenta(async (id, videoPropio) => {
   $('#live').innerHTML = `<div class="lv"><div class="scene" style="background:linear-gradient(160deg,${colDe(l.id)})"><div class="big" id="lvAviso">${vid ? 'Conectando…' : esc(l.titulo)}</div></div><video id="lvVideo" playsinline autoplay ${mio ? 'muted' : ''}></video>
   <div class="lvtop">${av(l.autor, 's')}<div class="grow"><b>${esc(l.autor.u)}</b><div class="mini" id="lvVis">👁 ${fmt(l.espectadores)}</div></div><span class="lvbadge">LIVE</span><button class="ico" data-lx aria-label="${mio ? 'Terminar' : 'Salir'}">✕</button></div>
   ${l.producto ? `<button class="prod" data-prod="${esc(l.producto.id)}" style="position:absolute;left:12px;top:70px;z-index:3">🛍 ${esc(l.producto.nombre)} · <b>${pesos(l.producto.precio)}</b></button>` : ''}
+  <div id="lvBat"></div><div id="lvEnc"></div>
+  <div class="lvpanel">${mio ? '<button data-lenc aria-label="Encuesta" title="Encuesta">📊</button><button data-linv aria-label="Invitados" title="Invitados">👥</button><button data-lbat aria-label="Batalla" title="Batalla">⚔</button>' : '<button data-luni aria-label="Pedir unirme" title="Pedir unirme">🙋</button>'}</div>
   <div class="lvchat" id="lvChat"></div>
   <form class="lvbar" id="lvF"><input id="lvT" placeholder="Escriba un comentario…" maxlength="200" aria-label="Comentario en vivo">${mio ? '' : '<button type="button" class="btn ghost" data-lg aria-label="Regalo">🎁</button>'}<button type="button" class="btn ghost" data-lh aria-label="Me gusta">♥</button></form></div>`;
   go('live');
   const chat = $('#lvChat'); let desde = 0;
   const poner = m => { const d = document.createElement('div'); d.innerHTML = `<b style="color:${m.regalo ? 'var(--gold)' : 'var(--cl)'}">${esc(m.u)}</b> ${esc(m.texto)}`; chat.appendChild(d); while (chat.children.length > 40) chat.firstChild.remove(); if (m.regalo) { const f = document.createElement('div'); f.className = 'giftfly'; f.style.top = (35 + Math.random() * 15) + '%'; f.innerHTML = `<b>${esc(m.u)}</b> ${esc(m.texto)}`; $('#live .lv').appendChild(f); setTimeout(() => f.remove(), 2600); } };
-  const leer = async () => { try { const c = await api(`/api/live/${id}/chat?desde=${desde}`); c.mensajes.forEach(m => { desde = Math.max(desde, m.id); poner(m); }); $('#lvVis').textContent = '👁 ' + fmt(c.espectadores); if (!c.activo && !mio) { $('#lvAviso') && ($('#lvAviso').textContent = 'El LIVE terminó'); clearInterval(lvPoll); } } catch (e) {} };
+  let ext = {};
+  const pintarExtras = () => {
+    const e = ext.encuesta, eb = $('#lvEnc'), bb = $('#lvBat'); if (!eb) return;
+    if (e) { const tot = e.opciones.reduce((a, o) => a + o.votos, 0) || 1; eb.innerHTML = `<div class="enc-live"><b>${esc(e.pregunta)}</b>${e.opciones.map((o, i) => `<button data-voto="${i}" style="display:block;width:100%;text-align:left;margin-top:6px"><span class="row"><span class="grow">${e.miVoto === i ? '✓ ' : ''}${esc(o.texto)}</span><span class="mini">${Math.round(o.votos / tot * 100)}%</span></span><span class="barra-enc"><i style="width:${o.votos / tot * 100}%"></i></span></button>`).join('')}${mio ? '<button class="btn sm ghost" data-encx style="margin-top:6px">Cerrar encuesta</button>' : ''}</div>`; } else eb.innerHTML = '';
+    const b = ext.batalla;
+    if (b) { const yoSoyRetado = mio && b.soyRival && b.estado === 'invitada';
+      if (b.estado === 'invitada') bb.innerHTML = yoSoyRetado ? `<div class="batalla"><b>⚔ @${esc(b.a.autor.u)} lo reta a una batalla de 5 minutos</b><div class="row" style="margin-top:6px"><button class="btn sm" data-bres="1">Aceptar</button><button class="btn sm ghost" data-bres="0">No</button></div></div>` : mio ? `<div class="batalla mini">⚔ Esperando que @${esc(b.b.autor.u)} acepte la batalla…</div>` : '';
+      else { const t = b.a.puntos + b.b.puntos || 1, seg = Math.max(0, Math.round((new Date(b.fin) - Date.now()) / 1000));
+        bb.innerHTML = `<div class="batalla"><div class="row mini"><b class="grow">@${esc(b.a.autor.u)} · ${fmt(b.a.puntos)}</b><span>⚔ ${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, '0')}</span><b class="grow" style="text-align:right">${fmt(b.b.puntos)} · @${esc(b.b.autor.u)}</b></div><div class="vs"><i style="width:${b.a.puntos / t * 100 || 50}%"></i><i style="flex:1"></i></div><div class="mini" style="margin-top:4px">Los regalos suman puntos</div></div>`; }
+    } else bb.innerHTML = '';
+  };
+  const leer = async () => { try { const c = await api(`/api/live/${id}/chat?desde=${desde}`); c.mensajes.forEach(m => { desde = Math.max(desde, m.id); poner(m); }); ext = { encuesta: c.encuesta, invitados: c.invitados || [], batalla: c.batalla }; pintarExtras(); $('#lvVis').textContent = '👁 ' + fmt(c.espectadores); if (!c.activo && !mio) { $('#lvAviso') && ($('#lvAviso').textContent = 'El LIVE terminó'); clearInterval(lvPoll); } } catch (e) {} };
   clearInterval(lvPoll); leer(); lvPoll = setInterval(leer, 2500);
   $('#lvF').onsubmit = intenta(async e => { e.preventDefault(); if (necesitaCuenta()) return; const t = $('#lvT').value.trim(); if (!t) return; $('#lvT').value = ''; await api(`/api/live/${id}/chat`, { texto: t }); leer(); });
   $('#live').onclick = intenta(async e => {
     if (e.target.closest('[data-lx]')) { if (mio) { await api(`/api/live/${id}/terminar`, {}); toast('LIVE terminado'); } go(prev); }
     if (e.target.closest('[data-lg]')) abrirRegalo(l.autor, { live: id }, () => leer());
+    const vt = e.target.closest('[data-voto]'); if (vt && ext.encuesta) { if (necesitaCuenta()) return; await api(`/api/encuestas/${ext.encuesta.id}/votar`, { opcion: +vt.dataset.voto }); return leer(); }
+    if (e.target.closest('[data-encx]')) { await api(`/api/live/${id}/encuesta/cerrar`, {}); return leer(); }
+    const br = e.target.closest('[data-bres]'); if (br && ext.batalla) { await api(`/api/batallas/${ext.batalla.id}/responder`, { aceptar: br.dataset.bres === '1' }); return leer(); }
+    if (e.target.closest('[data-luni]')) { if (necesitaCuenta()) return; await api(`/api/live/${id}/unirme`, {}); toast('Le pidió unirse. Espere a que lo acepte.'); return leer(); }
+    if (e.target.closest('[data-lenc]')) { abrir(`<h3>Nueva encuesta</h3><form id="fEnc"><input id="eP" maxlength="100" placeholder="Pregunta" aria-label="Pregunta">${[1, 2, 3, 4].map(i => `<input class="eO" maxlength="40" placeholder="Opción ${i}${i > 2 ? ' (opcional)' : ''}" aria-label="Opción ${i}" style="margin-top:8px">`).join('')}<button class="btn" style="width:100%;margin-top:12px">Publicar encuesta</button></form>`);
+      $('#fEnc').onsubmit = intenta(async ev => { ev.preventDefault(); await api(`/api/live/${id}/encuesta`, { pregunta: $('#eP').value, opciones: $$('.eO').map(x => x.value) }); cerrar(); leer(); }); }
+    if (e.target.closest('[data-linv]')) { const lista = ext.invitados || [];
+      abrir(`<h3>Invitados</h3><p class="mini" style="text-align:center">Hasta 4 personas pueden salir con usted.</p>${lista.map(u => `<div class="urow">${av(u, 's')}<b class="grow">${uname(u)}</b>${u.estado === 'pedido' ? `<button class="btn sm" data-iac="${esc(u.id)}">Aceptar</button>` : '<span class="mini">En el LIVE</span>'}<button class="btn sm ghost" data-ino="${esc(u.id)}">Quitar</button></div>`).join('') || '<p class="mini" style="text-align:center">Nadie ha pedido unirse todavía. Sus espectadores pueden tocar 🙋.</p>'}`);
+      sh.onclick = intenta(async ev => { const a = ev.target.closest('[data-iac]'), n = ev.target.closest('[data-ino]'); if (a || n) { await api(`/api/live/${id}/invitados/${(a || n).dataset[a ? 'iac' : 'ino']}`, { aceptar: !!a }); cerrar(); toast(a ? 'Invitado aceptado' : 'Invitado quitado'); leer(); } }); }
+    if (e.target.closest('[data-lbat]')) { abrir(`<h3>Batalla en LIVE</h3><p class="mini">Rete a alguien que esté en LIVE ahora. Durante 5 minutos, gana quien reciba más regalos.</p><form id="fBat" class="row"><input id="bR" placeholder="@usuario" aria-label="Usuario a retar"><button class="btn">Retar</button></form>`);
+      $('#fBat').onsubmit = intenta(async ev => { ev.preventDefault(); await api(`/api/live/${id}/batalla`, { rival: $('#bR').value.trim() }); cerrar(); toast('Reto enviado'); leer(); }); }
     if (e.target.closest('[data-lh]')) { const h = document.createElement('span'); h.className = 'pop'; h.textContent = '♥'; h.style.right = '20px'; h.style.bottom = '70px'; h.style.fontSize = '40px'; $('#live .lv').appendChild(h); setTimeout(() => h.remove(), 800); }
   });
   if (vid) {
@@ -556,7 +598,7 @@ function subirArchivo(file, alAvance) {
 }
 
 /* ---------- Crear: cámara, archivo, editor ---------- */
-const crear = { modo: 'post', son: null, texto: '', file: null, blob: '', tipo: '', fil: 'none', txt: '', ini: 0, fin: 0, vel: 1, priv: 'todos', de: null, dur: 0 };
+const crear = { modo: 'post', son: null, sonNombre: '', texto: '', file: null, blob: '', tipo: '', fil: 'none', txt: '', ini: 0, fin: 0, vel: 1, priv: 'todos', de: null, dur: 0, subs: [], prog: '' };
 const FILTROS = [['Normal', 'none'], ['Brillo', 'brightness(1.15) saturate(1.2)'], ['Cálido', 'sepia(.35) saturate(1.3)'], ['Frío', 'hue-rotate(-15deg) saturate(1.2)'], ['B/N', 'grayscale(1)'], ['Contraste', 'contrast(1.3)']];
 function pintarCrear() {
   const de = crear.de;
@@ -578,7 +620,9 @@ function pintarCrear() {
   ${crear.modo === 'historia' ? '' : `<div class="card">
    <textarea id="texto" rows="3" maxlength="2200" placeholder="Describa su publicación… #etiquetas @personas" aria-label="Descripción">${esc(crear.texto)}</textarea>
    <div class="chips">${['#humor', '#baile', '#cocina', '#viajes', '#fitness'].map(t => `<button class="chip" data-add="${t}">${t}</button>`).join('')}</div>
-   <p class="mini" style="margin:8px 0 4px">Sonido</p><div class="chips"><button class="chip ${!crear.son ? 'on' : ''}" data-s="">Original</button>${Object.entries(SON).map(([k, s]) => `<button class="chip ${k === crear.son ? 'on' : ''}" data-s="${k}">♪ ${esc(s[0].split(' — ')[0])}</button>`).join('')}</div>
+   <p class="mini" style="margin:8px 0 4px">Sonido</p><div class="chips"><button class="chip ${!crear.son ? 'on' : ''}" data-s="">Original</button>${crear.son ? `<button class="chip on" data-s="${esc(crear.son)}">♪ ${esc((crear.sonNombre || '').slice(0, 40))}</button>` : ''}<button class="chip" data-elegirson>♪ Elegir sonido</button><button class="chip" data-subirson>⬆ Subir mi sonido</button></div><input type="file" id="sonFile" accept="audio/*" hidden>
+   ${crear.tipo === 'video' ? `<p class="mini" style="margin:10px 0 4px">Subtítulos ${crear.subs.length ? '(creados al grabar; puede corregirlos)' : '(escriba una frase por línea)'}</p><textarea id="cSubs" rows="3" maxlength="3000" placeholder="Una frase por línea; se reparten a lo largo del video" aria-label="Subtítulos">${esc(crear.subs.map(x => x.txt).join('\n'))}</textarea>` : ''}
+   <label class="toggle"><span class="grow">Programar publicación</span><input type="checkbox" class="sw" id="cProgOn" ${crear.prog ? 'checked' : ''}></label><input type="datetime-local" id="cProg" value="${esc(crear.prog)}" style="display:${crear.prog ? '' : 'none'}" aria-label="Fecha y hora">
    <label class="row" style="margin-top:10px"><span class="grow">Quién puede verlo</span><select id="cPriv" style="width:auto">${[['todos', 'Todos'], ['amigos', 'Amigos'], ['yo', 'Solo yo']].map(([v, n]) => `<option value="${v}" ${crear.priv === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
    <label class="toggle"><span class="grow">Permitir comentarios</span><input type="checkbox" class="sw" id="cCom" checked></label>
    <label class="toggle"><span class="grow">Permitir dúo y unir</span><input type="checkbox" class="sw" id="cDuo" checked></label>
@@ -589,18 +633,25 @@ function pintarCrear() {
   if (v) { v.playbackRate = crear.vel; v.onloadedmetadata = () => { const d = v.duration; crear.dur = d; if (!crear.fin) crear.fin = Math.min(d, 600); ['#rIni', '#rFin'].forEach(s => $(s).max = d); $('#rIni').value = crear.ini; $('#rFin').value = crear.fin; $('#rec').textContent = crear.ini.toFixed(1) + ' s – ' + crear.fin.toFixed(1) + ' s'; if (d > 600) $('#crearMsg').textContent = 'El video dura más de 10 minutos: se usarán los primeros 10.'; };
     v.ontimeupdate = () => { if (crear.fin && (v.currentTime > crear.fin || v.currentTime < crear.ini - .2)) v.currentTime = crear.ini; };
     const rr = () => { let a = +$('#rIni').value, b = +$('#rFin').value; if (b <= a + .5) b = Math.min(+$('#rFin').max, a + .5); crear.ini = a; crear.fin = b; $('#rec').textContent = a.toFixed(1) + ' s – ' + b.toFixed(1) + ' s'; }; $('#rIni').oninput = rr; $('#rFin').oninput = rr; }
-  const keep = () => { const t = $('#texto'); if (t) crear.texto = t.value; const c = $('#cTxt'); if (c) crear.txt = c.value; const p = $('#cPriv'); if (p) crear.priv = p.value; };
-  const usarArchivo = f => { if (!/^(video|image)\//.test(f.type)) return toast('Elija un video o una foto'); keep(); if (crear.blob) URL.revokeObjectURL(crear.blob); crear.file = f; crear.blob = URL.createObjectURL(f); crear.tipo = f.type.startsWith('image/') ? 'foto' : 'video'; crear.ini = 0; crear.fin = 0; pintarCrear(); };
+  const keep = () => { const t = $('#texto'); if (t) crear.texto = t.value; const c = $('#cTxt'); if (c) crear.txt = c.value; const p = $('#cPriv'); if (p) crear.priv = p.value;
+    const su = $('#cSubs'); if (su) { const ls = su.value.split('\n').map(x => x.trim()).filter(Boolean); const viejos = crear.subs; if (ls.join('\n') !== viejos.map(x => x.txt).join('\n')) { const d = (crear.fin || crear.dur || 10) - crear.ini, paso = d / Math.max(1, ls.length); crear.subs = ls.map((x, i) => viejos[i] && viejos.length === ls.length ? { ...viejos[i], txt: x } : { t0: i * paso, t1: (i + 1) * paso, txt: x }); } }
+    const po = $('#cProgOn'), pv = $('#cProg'); if (po) crear.prog = po.checked && pv.value ? pv.value : ''; };
+  const usarArchivo = (f, subs) => { if (!/^(video|image)\//.test(f.type)) return toast('Elija un video o una foto'); keep(); if (crear.blob) URL.revokeObjectURL(crear.blob); crear.file = f; crear.blob = URL.createObjectURL(f); crear.tipo = f.type.startsWith('image/') ? 'foto' : 'video'; crear.ini = 0; crear.fin = 0; crear.subs = Array.isArray(subs) ? subs : []; pintarCrear(); };
   $('#archivo').onchange = e => { const f = e.target.files[0]; if (f) usarArchivo(f); };
   const ac = $('#abrirCam'); if (ac) ac.onclick = () => { keep(); abrirCamara(usarArchivo); };
   $('#crear').onclick = e => {
     const m = e.target.closest('[data-modo]'); if (m) { keep(); crear.modo = m.dataset.modo; crear.de = null; return pintarCrear(); }
     const f = e.target.closest('[data-fil]'); if (f) { keep(); crear.fil = f.dataset.fil; return pintarCrear(); }
     const cv = e.target.closest('[data-cvel]'); if (cv) { keep(); crear.vel = +cv.dataset.cvel; return pintarCrear(); }
-    const s = e.target.closest('[data-s]'); if (s) { keep(); crear.son = s.dataset.s || null; return pintarCrear(); }
+    const s = e.target.closest('[data-s]'); if (s) { keep(); if (!s.dataset.s) { crear.son = null; crear.sonNombre = ''; } return pintarCrear(); }
+    if (e.target.closest('[data-elegirson]')) { keep(); return elegirSonido(); }
+    if (e.target.closest('[data-subirson]')) { keep(); return $('#sonFile').click(); }
     const a = e.target.closest('[data-add]'); if (a) { const t = $('#texto'); t.value += (t.value && !/\s$/.test(t.value) ? ' ' : '') + a.dataset.add + ' '; t.focus(); }
   };
   const ct = $('#cTxt'); if (ct) ct.onchange = () => { keep(); pintarCrear(); };
+  const po = $('#cProgOn'); if (po) po.onchange = () => { const pv = $('#cProg'); pv.style.display = po.checked ? '' : 'none'; if (po.checked && !pv.value) { const d = new Date(Date.now() + 3600e3); d.setMinutes(0); pv.value = new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); } };
+  const sf = $('#sonFile'); if (sf) sf.onchange = intenta(async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 20 * 1024 * 1024) return toast('El audio pesa más de 20 MB'); const nombre = prompt('Nombre de su sonido', f.name.replace(/\.[^.]+$/, '').slice(0, 60)); if (!nombre) return; toast('Subiendo sonido…');
+    const url = await subirArchivo(f.type ? f : new File([f], f.name, { type: 'audio/mpeg' })); const r = await api('/api/sonidos', { url, nombre }); crear.son = r.sonido.id; crear.sonNombre = r.sonido.nombre; toast('Sonido listo'); pintarCrear(); });
   $('#publicar').onclick = intenta(async () => {
     keep(); if (!crear.file) return toast('Primero grabe o elija un archivo');
     const btn = $('#publicar'); btn.disabled = true; btn.textContent = 'Subiendo…'; $('#barra').style.display = 'block';
@@ -609,12 +660,12 @@ function pintarCrear() {
       let poster = null;
       if (crear.tipo === 'video') try { const pf = await portada(crear.blob, crear.ini); if (pf) poster = await subirArchivo(pf); } catch (e) {}
       if (crear.modo === 'historia') { await api('/api/historias', { url, tipo: crear.tipo === 'foto' ? 'foto' : 'video', texto: crear.txt }); toast('Historia publicada por 24 horas'); reset(); return setFiltro('amigos'); }
-      const r = await api('/api/videos', { url, poster, tipo: crear.tipo, texto: crear.texto, sonido: crear.son, dur: crear.dur, ini: crear.ini, fin: crear.fin, filtro: crear.fil, overlay: crear.txt, vel: crear.vel, priv: crear.priv,
+      const r = await api('/api/videos', { url, poster, tipo: crear.tipo, texto: crear.texto, sonido: crear.son, audio_sonido: !!crear.son, subs: crear.subs, publicar_en: crear.prog ? new Date(crear.prog).toISOString() : null, dur: crear.dur, ini: crear.ini, fin: crear.fin, filtro: crear.fil, overlay: crear.txt, vel: crear.vel, priv: crear.priv,
         coments: $('#cCom').checked, duo: $('#cDuo').checked, duo_de: crear.modo === 'duo' ? crear.de.id : null, union_de: crear.modo === 'unir' ? crear.de.id : null });
-      reset(); toast('¡Publicado!'); go('feed'); lista.unshift(r.video); renderFeedLocal();
+      const prog = crear.prog; reset(); if (prog) { toast('Quedó programado para ' + new Date(prog).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' })); return go('perfil'); } toast('¡Publicado!'); go('feed'); lista.unshift(r.video); renderFeedLocal();
     } finally { btn.disabled = false; btn.textContent = 'Publicar'; }
   });
-  function reset() { if (crear.blob) URL.revokeObjectURL(crear.blob); Object.assign(crear, { modo: 'post', son: null, texto: '', file: null, blob: '', tipo: '', fil: 'none', txt: '', ini: 0, fin: 0, vel: 1, priv: 'todos', de: null, dur: 0 }); }
+  function reset() { if (crear.blob) URL.revokeObjectURL(crear.blob); Object.assign(crear, { modo: 'post', son: null, sonNombre: '', texto: '', file: null, blob: '', tipo: '', fil: 'none', txt: '', ini: 0, fin: 0, vel: 1, priv: 'todos', de: null, dur: 0, subs: [], prog: '' }); }
 }
 function renderFeedLocal() { const f = $('#feed'); f.innerHTML = lista.map(clipHTML).join(''); f.scrollTop = 0; observar(); }
 function portada(src, t) {
@@ -622,26 +673,77 @@ function portada(src, t) {
     v.onseeked = () => { const c = document.createElement('canvas'), k = Math.min(1, 720 / v.videoWidth); c.width = v.videoWidth * k; c.height = v.videoHeight * k; c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); c.toBlob(b => ok(b ? new File([b], 'portada.jpg', { type: 'image/jpeg' }) : null), 'image/jpeg', .8); };
     v.onerror = () => ok(null); setTimeout(() => ok(null), 8000); });
 }
-/* cámara del celular o del computador */
-let camSt = null, camRec = null, camFrente = 'user', camT0 = 0, camTimer = null;
+/* cámara del celular o del computador, con efectos y subtítulos automáticos */
+let camSt = null, camRec = null, camFrente = 'user', camT0 = 0, camTimer = null, camEf = 'ninguno', camLoop = null, camVoz = null, camSubs = [];
+const EFECTOS = [['ninguno', '🚫', 'Sin efecto'], ['gafas', '😎', 'Gafas'], ['orejas', '🐶', 'Orejitas'], ['corona', '👑', 'Corona'], ['corazones', '😍', 'Corazones'], ['borroso', '🌫', 'Fondo borroso']];
+let faceLm = null, segm = null;
+async function cargarVision(cual) {
+  const V = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+  const fs = await V.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+  if (cual === 'cara' && !faceLm) faceLm = await V.FaceLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task', delegate: 'GPU' }, runningMode: 'VIDEO', numFaces: 2 });
+  if (cual === 'fondo' && !segm) segm = await V.ImageSegmenter.createFromOptions(fs, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite', delegate: 'GPU' }, runningMode: 'VIDEO', outputCategoryMask: true });
+}
+function dibujarEfecto(ctx, v, W, H, t) {
+  ctx.save(); if (camFrente === 'user') { ctx.translate(W, 0); ctx.scale(-1, 1); }
+  if (camEf === 'borroso' && segm) {
+    const r = segm.segmentForVideo(v, t); const m = r.categoryMask; ctx.filter = 'blur(14px)'; ctx.drawImage(v, 0, 0, W, H); ctx.filter = 'none';
+    if (m) { const mw = m.width, mh = m.height, d = m.getAsUint8Array(); const tmp = dibujarEfecto._c || (dibujarEfecto._c = document.createElement('canvas')); tmp.width = mw; tmp.height = mh; const tc = tmp.getContext('2d'); const img = tc.createImageData(mw, mh); for (let i = 0; i < d.length; i++) { img.data[i * 4 + 3] = d[i] ? 0 : 255; } tc.putImageData(img, 0, 0);
+      const pc = dibujarEfecto._p || (dibujarEfecto._p = document.createElement('canvas')); pc.width = W; pc.height = H; const p2 = pc.getContext('2d'); p2.drawImage(v, 0, 0, W, H); p2.globalCompositeOperation = 'destination-in'; p2.drawImage(tmp, 0, 0, W, H); p2.globalCompositeOperation = 'source-over'; ctx.drawImage(pc, 0, 0); m.close(); }
+  } else ctx.drawImage(v, 0, 0, W, H);
+  if (faceLm && ['gafas', 'orejas', 'corona', 'corazones'].includes(camEf)) {
+    const r = faceLm.detectForVideo(v, t);
+    for (const lm of r.faceLandmarks || []) {
+      const P = i => [lm[i].x * W, lm[i].y * H], oi = P(33), od = P(263), fr = P(10), ancho = Math.hypot(od[0] - oi[0], od[1] - oi[1]), ang = Math.atan2(od[1] - oi[1], od[0] - oi[0]);
+      const cx = (oi[0] + od[0]) / 2, cy = (oi[1] + od[1]) / 2;
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      if (camEf === 'gafas') { ctx.fillStyle = '#111'; ctx.strokeStyle = '#111'; ctx.lineWidth = ancho * .08; const rx = ancho * .42, ry = ancho * .3; [-1, 1].forEach(s => { ctx.beginPath(); ctx.ellipse(s * ancho * .5, 0, rx, ry, 0, 0, 7); ctx.fill(); }); ctx.beginPath(); ctx.moveTo(-ancho * .1, -ry * .3); ctx.lineTo(ancho * .1, -ry * .3); ctx.stroke(); ctx.fillStyle = '#fff3'; [-1, 1].forEach(s => { ctx.beginPath(); ctx.ellipse(s * ancho * .5 - rx * .3, -ry * .35, rx * .25, ry * .15, -.4, 0, 7); ctx.fill(); }); }
+      ctx.restore();
+      const top = ancho * 1.25; ctx.save(); ctx.translate(fr[0], fr[1]); ctx.rotate(ang); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      if (camEf === 'orejas') { ctx.fillStyle = '#8B5A2B'; [-1, 1].forEach(s => { ctx.beginPath(); ctx.ellipse(s * ancho * .95, -ancho * .35, ancho * .32, ancho * .6, s * .5, 0, 7); ctx.fill(); }); ctx.fillStyle = '#E8A0B0'; [-1, 1].forEach(s => { ctx.beginPath(); ctx.ellipse(s * ancho * .95, -ancho * .3, ancho * .16, ancho * .38, s * .5, 0, 7); ctx.fill(); }); const n = P(1); ctx.restore(); ctx.save(); ctx.fillStyle = '#222'; ctx.beginPath(); ctx.ellipse(n[0], n[1], ancho * .18, ancho * .12, 0, 0, 7); ctx.fill(); }
+      if (camEf === 'corona') { ctx.font = `${top}px serif`; ctx.fillText('👑', 0, -top * .55); }
+      if (camEf === 'corazones') { ctx.font = `${ancho * .5}px serif`; const k = t / 400; for (let i = 0; i < 5; i++) { const a = k + i * 1.256; ctx.fillText('❤', Math.cos(a) * ancho * 1.3, -ancho * .6 + Math.sin(a) * ancho * .35); } }
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+function lazoCamara() {
+  const v = $('#camV'), c = $('#camC'); cancelAnimationFrame(camLoop);
+  if (camEf === 'ninguno') { c.style.display = 'none'; v.style.display = ''; return; }
+  c.style.display = ''; v.style.display = 'none';
+  const paso = () => { if (v.videoWidth) { if (c.width !== v.videoWidth) { c.width = v.videoWidth; c.height = v.videoHeight; } try { dibujarEfecto(c.getContext('2d'), v, c.width, c.height, performance.now()); } catch (e) {} } camLoop = requestAnimationFrame(paso); };
+  paso();
+}
+function pintarEfectos() {
+  $('#camEf').innerHTML = EFECTOS.map(([k, e, n]) => `<button class="${camEf === k ? 'on' : ''}" data-ef="${k}" aria-label="${n}" title="${n}">${e}</button>`).join('');
+  $('#camEf').onclick = async e => { const b = e.target.closest('[data-ef]'); if (!b || camRec) return; const k = b.dataset.ef; if (k !== 'ninguno') { toast('Cargando efecto…'); try { await cargarVision(k === 'borroso' ? 'fondo' : 'cara'); } catch (er) { return toast('Este teléfono no pudo cargar el efecto.'); } } camEf = k; pintarEfectos(); lazoCamara(); };
+}
+function iniciarVoz() {
+  camSubs = []; const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return;
+  try { const r = new SR(); r.lang = 'es-CO'; r.continuous = true; r.interimResults = true; let t0 = 0;
+    r.onresult = ev => { for (let i = ev.resultIndex; i < ev.results.length; i++) { const res = ev.results[i], t = (Date.now() - camT0) / 1000; if (!res.isFinal) { if (!t0) t0 = t; $('#camSub').textContent = res[0].transcript; } else { const tx = res[0].transcript.trim(); if (tx) camSubs.push({ t0: Math.max(0, (t0 || t) - .3), t1: t + .2, txt: tx.slice(0, 120) }); t0 = 0; $('#camSub').textContent = ''; } } };
+    r.onend = () => { if (camRec && camVoz === r) try { r.start(); } catch (e) {} }; r.start(); camVoz = r; } catch (e) {}
+}
 async function abrirCamara(alTerminar) {
   const c = $('#camara'); c.classList.add('on');
   const arrancar = async () => { if (camSt) camSt.getTracks().forEach(t => t.stop()); try { camSt = await navigator.mediaDevices.getUserMedia({ video: { facingMode: camFrente, width: { ideal: 1080 }, height: { ideal: 1920 } }, audio: true }); $('#camV').srcObject = camSt; } catch (e) { toast('Permita la cámara y el micrófono para grabar.'); cerrarCam(); } };
   await arrancar();
   $('#camGirar').onclick = () => { if (camRec) return; camFrente = camFrente === 'user' ? 'environment' : 'user'; arrancar(); };
   $('#camX').onclick = cerrarCam;
+  pintarEfectos(); lazoCamara();
   $('#camRec').onclick = () => {
     if (!camSt) return;
     if (camRec) { camRec.stop(); return; }
     const tipo = ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
-    const partes = []; camRec = new MediaRecorder(camSt, tipo ? { mimeType: tipo, videoBitsPerSecond: 4e6 } : {});
+    const fuente = camEf === 'ninguno' ? camSt : new MediaStream([...$('#camC').captureStream(30).getVideoTracks(), ...camSt.getAudioTracks()]);
+    const partes = []; camRec = new MediaRecorder(fuente, tipo ? { mimeType: tipo, videoBitsPerSecond: 4e6 } : {});
     camRec.ondataavailable = e => e.data.size && partes.push(e.data);
-    camRec.onstop = () => { const m = (camRec.mimeType || 'video/webm').split(';')[0]; const f = new File(partes, 'yeetzo.' + (m.includes('mp4') ? 'mp4' : 'webm'), { type: m }); camRec = null; clearInterval(camTimer); $('#camRec').classList.remove('on'); cerrarCam(); alTerminar(f); };
-    camRec.start(500); camT0 = Date.now(); $('#camRec').classList.add('on');
+    camRec.onstop = () => { const m = (camRec.mimeType || 'video/webm').split(';')[0]; const f = new File(partes, 'yeetzo.' + (m.includes('mp4') ? 'mp4' : 'webm'), { type: m }); camRec = null; if (camVoz) { try { camVoz.stop(); } catch (e) {} camVoz = null; } clearInterval(camTimer); $('#camRec').classList.remove('on'); const subs = camSubs.slice(); cerrarCam(); alTerminar(f, subs); };
+    camRec.start(500); camT0 = Date.now(); $('#camRec').classList.add('on'); iniciarVoz();
     camTimer = setInterval(() => { const s = Math.floor((Date.now() - camT0) / 1000); $('#camT').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' / 1:00'; if (s >= 60 && camRec) camRec.stop(); }, 250);
   };
 }
-function cerrarCam() { if (camRec) { camRec.onstop = null; camRec.stop(); camRec = null; } clearInterval(camTimer); if (camSt) camSt.getTracks().forEach(t => t.stop()); camSt = null; $('#camara').classList.remove('on'); $('#camT').textContent = '0:00 / 1:00'; }
+function cerrarCam() { cancelAnimationFrame(camLoop); if (camVoz) { try { camVoz.stop(); } catch (e) {} camVoz = null; } $('#camSub').textContent = ''; if (camRec) { camRec.onstop = null; camRec.stop(); camRec = null; } clearInterval(camTimer); if (camSt) camSt.getTracks().forEach(t => t.stop()); camSt = null; $('#camara').classList.remove('on'); $('#camT').textContent = '0:00 / 1:00'; }
 
 /* ---------- Bandeja ---------- */
 let btabB = 'actividad', bfil = '';
@@ -674,7 +776,7 @@ let pTab = 'mios';
 async function pintarPerfil() {
   const p = $('#perfil'); p.innerHTML = '<div class="giro"></div>';
   let r, vs;
-  try { r = await api('/api/yo'); YO = r.yo; COINS = r.coins; vs = await api('/api/mis-videos?t=' + pTab); } catch (e) { p.innerHTML = vacio(esc(e.message)); return; }
+  try { r = await api('/api/yo'); YO = r.yo; COINS = r.coins; vs = pTab === 'preg' ? { videos: [] } : await api('/api/mis-videos?t=' + pTab); } catch (e) { p.innerHTML = vacio(esc(e.message)); return; }
   const y = YO;
   p.innerHTML = `<div class="row" style="justify-content:flex-end;gap:6px"><button class="ico" data-studio aria-label="Estadísticas">📊</button><button class="ico" data-cfg aria-label="Configuración">☰</button></div>
   <div style="text-align:center"><div style="display:flex;justify-content:center">${av(y, 'l')}</div>
@@ -682,11 +784,13 @@ async function pintarPerfil() {
   <div class="row" style="justify-content:center;gap:28px;margin:14px 0"><button data-lst="siguiendo"><b>${fmt(y.siguiendo)}</b><div class="mini">Siguiendo</div></button><button data-lst="seguidores"><b>${fmt(y.seguidores)}</b><div class="mini">Seguidores</div></button><div><b>${fmt(y.likes)}</b><div class="mini">Me gusta</div></div></div>
   <div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn ghost" data-edit>Editar perfil</button><button class="btn ghost" data-wallet><span class="coin"></span> ${(COINS ?? 0).toLocaleString('es-CO')}</button><button class="btn ghost" data-sharep>Compartir perfil</button></div>
   <p style="margin:12px 0 2px">${esc(y.bio)}</p>${y.link ? `<div class="mini">🔗 ${esc(y.link)}</div>` : ''}</div>
-  <div class="subtabs">${[['mios', 'Videos'], ['reposts', 'Reposts'], ['guardados', 'Favoritos'], ['megusta', 'Me gusta 🔒']].map(([k, n]) => `<button class="${pTab === k ? 'on' : ''}" data-p="${k}">${n}</button>`).join('')}</div>
+  <div class="subtabs">${[['mios', 'Videos'], ['reposts', 'Reposts'], ['guardados', 'Favoritos'], ['megusta', 'Me gusta 🔒'], ['preg', 'Preguntas']].map(([k, n]) => `<button class="${pTab === k ? 'on' : ''}" data-p="${k}">${n}</button>`).join('')}</div>
   ${pTab === 'guardados' && vs.videos.length ? `<div class="chips">${[...new Set(vs.videos.map(v => v.coleccion))].map(n => `<span class="chip">▤ ${esc(n)}</span>`).join('')}</div>` : ''}
-  <div class="grid3">${vs.videos.map(v => tile(v)).join('')}</div>${vs.videos.length ? '' : vacio(pTab === 'mios' ? 'Aún no ha publicado. Toque + para subir su primer video.' : 'Nada por aquí todavía.')}
+  ${pTab === 'preg' ? '<div id="pregCaja"><div class="giro"></div></div>' : `<div class="grid3">${vs.videos.map(v => tile(v) + (v.publicar_en && new Date(v.publicar_en) > new Date() ? '' : '')).join('')}</div>${vs.videos.length ? '' : vacio(pTab === 'mios' ? 'Aún no ha publicado. Toque + para subir su primer video.' : 'Nada por aquí todavía.')}`}
   <p class="firma">Yeetzo · de SkyNet Genesis</p>`;
+  const pc = $('#pregCaja'); if (pc) pintarPreguntas(pc, y).catch(er => pc.innerHTML = vacio(esc(er.message)));
   p.onclick = intenta(async e => {
+    if (e.target.closest('#pregCaja')) return;
     const t = e.target.closest('[data-p]'); if (t) { pTab = t.dataset.p; return pintarPerfil(); }
     if (e.target.closest('[data-edit]')) editarPerfil();
     if (e.target.closest('[data-wallet]')) billetera();
@@ -714,38 +818,68 @@ const billetera = intenta(async () => {
     $('#fRet').onsubmit = intenta(async ev => { ev.preventDefault(); const r2 = await api('/api/retiro', { diamantes: +$('#nRet').value }); cerrar(); toast(r2.mensaje); }); }
 });
 const studio = intenta(async () => {
+  atras = null;
   const r = await api('/api/estudio'), max = Math.max(1, ...r.dias.map(d => d.n)), dn = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
   extra(`${backBar('Estudio del creador')}<div class="grid2"><div class="card"><div class="mini">Visualizaciones (7 días)</div><b style="font-size:24px">${fmt(r.dias.reduce((a, d) => a + d.n, 0))}</b></div><div class="card"><div class="mini">Seguidores nuevos (7 días)</div><b style="font-size:24px">${fmt(r.seguidoresNuevos)}</b></div><div class="card"><div class="mini">Me gusta</div><b style="font-size:24px">${fmt(r.totales.likes)}</b></div><div class="card"><div class="mini">Comentarios</div><b style="font-size:24px">${fmt(r.totales.coms)}</b></div></div>
   <div class="card"><b>Visualizaciones por día</b><div class="bars">${r.dias.map(d => `<div style="height:${Math.max(2, d.n / max * 100)}%" title="${d.n}"><span>${dn[new Date(d.dia + 'T12:00').getDay()]}</span></div>`).join('')}</div></div>
+  <button class="opt" data-prog>💵 Programa de creadores: gane por sus vistas</button><button class="opt" data-mpr>🚀 Mis promociones</button>
   <h3>Sus videos más vistos</h3><div class="grid3">${r.top.map(v => tile(v)).join('') || '<p class="mini">Publique su primer video.</p>'}</div>`);
+  $('#extra').onclick = e => { if (e.target.closest('[data-prog]')) { atras = studio; programaCreadores(); } if (e.target.closest('[data-mpr]')) { atras = studio; misPromos(); } };
 });
 function config() {
+  atras = null;
   const c = YO.cfg || {}, sel = (id, v, ops) => `<select id="${id}" style="width:auto">${ops.map(([k, n]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
   extra(`${backBar('Configuración y privacidad')}
   <h3>Cuenta</h3><label class="toggle"><span class="grow">Cuenta privada<div class="mini">Solo sus seguidores ven sus videos</div></span><input type="checkbox" class="sw" id="cPrivada" ${YO.privada ? 'checked' : ''}></label>
   <h3>Privacidad</h3><label class="toggle"><span class="grow">Quién puede comentar</span>${sel('cfCom', c.comentarios || 'todos', [['todos', 'Todos'], ['amigos', 'Amigos'], ['nadie', 'Nadie']])}</label>
   <label class="toggle"><span class="grow">Quién puede escribirme</span>${sel('cfMsg', c.mensajes || 'todos', [['todos', 'Todos'], ['seguidos', 'Quienes sigo'], ['nadie', 'Nadie']])}</label>
+  <label class="toggle"><span class="grow">Quién puede hacerme preguntas</span>${sel('cfPreg', c.preguntas || 'todos', [['todos', 'Todos'], ['nadie', 'Nadie']])}</label>
+  <label class="toggle"><span class="grow">Permitir descargar mis videos</span><input type="checkbox" class="sw" id="cDesc" ${c.descargas !== 'no' ? 'checked' : ''}></label>
   <button class="opt" data-bloq>⛔ Cuentas bloqueadas</button>
+  <button class="opt" data-filtros>🔤 Filtrar palabras de videos${(c.filtros || []).length ? ` <span class="mini">(${c.filtros.length})</span>` : ''}</button>
   <button class="opt" data-verif>${YO.creador ? '👑 Creador de Yeetzo' : YO.verif ? '✓ Cuenta verificada' : '✓ Solicitar verificación'}</button>
+  <h3>Notificaciones</h3><button class="opt" data-push>🔔 Notificaciones del teléfono</button>
+  <h3>Bienestar digital</h3><button class="opt" data-tiempo>⏱ Tiempo en pantalla</button><button class="opt" data-familia>👨‍👧 Control familiar</button>
+  <h3>Anuncios</h3><button class="opt" data-anuncios>📣 Preferencias de anuncios</button><button class="opt" data-mispromos>🚀 Mis promociones</button>
+  <h3>Accesibilidad e idioma</h3><label class="toggle"><span class="grow">Alto contraste</span><input type="checkbox" class="sw" id="cContraste" ${cfgL.contraste ? 'checked' : ''}></label>
+  <label class="toggle"><span class="grow">Letra más grande</span><input type="checkbox" class="sw" id="cLetra" ${cfgL.letra ? 'checked' : ''}></label>
+  <label class="toggle"><span class="grow">Mostrar subtítulos</span><input type="checkbox" class="sw" id="cSubsG" ${cfgL.subs !== false ? 'checked' : ''}></label>
+  <label class="toggle"><span class="grow">Idioma</span>${sel('cIdioma', 'es', [['es', 'Español']])}</label>
   <h3>Reproducción</h3><label class="toggle"><span class="grow">Pasar al siguiente video solo</span><input type="checkbox" class="sw" id="cAuto" ${cfgL.autoscroll ? 'checked' : ''}></label>
-  ${YO.super ? '<h3>Administración</h3><button class="opt" data-mod>⚑ Denuncias por revisar</button><button class="opt" data-vadm>✓ Verificaciones por revisar</button><button class="opt" data-prueba>💳 Pago de prueba de $1.000</button>' : ''}
+  ${YO.super ? '<h3>Administración</h3><button class="opt" data-mod>⚑ Denuncias por revisar</button><button class="opt" data-vadm>✓ Verificaciones por revisar</button><button class="opt" data-tarifa>💵 Pago a creadores por vistas</button><button class="opt" data-prueba>💳 Pago de prueba de $1.000</button>' : ''}
   <button class="opt" data-inst>⬇ Instalar Yeetzo</button>
+  <h3>Sus datos</h3><button class="opt" data-datos>⬇ Descargar mis datos</button><button class="opt" data-desact>⏸ Desactivar mi cuenta</button><button class="opt" data-elim style="color:#FFB4C2">🗑 Eliminar mi cuenta de Yeetzo</button>
   <a class="opt" href="terminos.html" style="color:inherit;text-decoration:none">📄 Términos de uso</a><a class="opt" href="privacidad.html" style="color:inherit;text-decoration:none">🔐 Política de privacidad</a>
   <button class="opt" data-salir style="color:#FFB4C2">↩ Cerrar sesión</button>
   <p class="firma">Yeetzo · de SkyNet Genesis · contacto@skynetgenesis.com</p>`);
   $('#extra').onchange = intenta(async e => {
     const id = e.target.id;
     if (id === 'cAuto') { cfgL.autoscroll = e.target.checked; guardaCfg(); return toast('Guardado'); }
-    const body = id === 'cPrivada' ? { privada: e.target.checked } : { cfg: id === 'cfCom' ? { comentarios: e.target.value } : { mensajes: e.target.value } };
+    if (id === 'cContraste' || id === 'cLetra' || id === 'cSubsG') { cfgL[{ cContraste: 'contraste', cLetra: 'letra', cSubsG: 'subs' }[id]] = e.target.checked; guardaCfg(); aplicarAcceso(); return toast('Guardado'); }
+    if (id === 'cIdioma') return toast('Por ahora Yeetzo está en español');
+    const body = id === 'cPrivada' ? { privada: e.target.checked } : { cfg: id === 'cfCom' ? { comentarios: e.target.value } : id === 'cfPreg' ? { preguntas: e.target.value } : id === 'cDesc' ? { descargas: e.target.checked ? 'todos' : 'no' } : { mensajes: e.target.value } };
     const r = await api('/api/perfil', body); YO = r.yo; toast('Guardado');
   });
   $('#extra').onclick = intenta(async e => {
+    if (e.target.closest('[data-tiempo],[data-familia],[data-mispromos],[data-mod],[data-verif],[data-vadm]')) atras = config;
     if (e.target.closest('[data-salir]')) { await api('/api/salir', {}).catch(() => {}); TOK = null; YO = null; guarda('zk_tok', null); go('feed'); renderFeed(); toast('Sesión cerrada'); }
     if (e.target.closest('[data-inst]')) instalar();
     if (e.target.closest('[data-prueba]')) pagarBold(await api('/api/pago-prueba', {}));
     if (e.target.closest('[data-mod]')) moderar();
     if (e.target.closest('[data-verif]')) verificacion();
     if (e.target.closest('[data-vadm]')) revisarVerif();
+    if (e.target.closest('[data-filtros]')) filtrosPalabras();
+    if (e.target.closest('[data-push]')) ajustesPush();
+    if (e.target.closest('[data-tiempo]')) tiempoPantalla();
+    if (e.target.closest('[data-familia]')) controlFamiliar();
+    if (e.target.closest('[data-anuncios]')) prefAnuncios();
+    if (e.target.closest('[data-mispromos]')) misPromos();
+    if (e.target.closest('[data-tarifa]')) tarifaCreadores();
+    if (e.target.closest('[data-datos]')) descargarDatos();
+    if (e.target.closest('[data-desact]')) { abrir(`<h3>Desactivar cuenta</h3><p>Sus videos y su perfil se ocultan en Yeetzo. Para volver, solo inicie sesión otra vez. Su cuenta de SkyFanz no cambia.</p><button class="btn" style="width:100%" id="okDes">Desactivar</button>`);
+      $('#okDes').onclick = intenta(async () => { const r = await api('/api/cuenta/desactivar', {}); cerrar(); TOK = null; YO = null; guarda('zk_tok', null); go('feed'); renderFeed(); toast(r.mensaje); }); }
+    if (e.target.closest('[data-elim]')) { abrir(`<h3>Eliminar cuenta de Yeetzo</h3><p>Se borran para siempre sus videos, comentarios, mensajes y seguidores en Yeetzo. <b>No se puede deshacer.</b> Su cuenta y sus SkyCoins de SkyFanz siguen igual.</p><p class="mini">Le recomendamos descargar sus datos antes.</p><input id="txElim" placeholder="Escriba ELIMINAR" aria-label="Confirmación" autocomplete="off"><button class="btn" style="width:100%;margin-top:10px;background:#C8102E" id="okElim">Eliminar para siempre</button>`);
+      $('#okElim').onclick = intenta(async () => { const r = await api('/api/cuenta/eliminar', { confirmar: $('#txElim').value.trim() }); cerrar(); TOK = null; YO = null; guarda('zk_tok', null); go('feed'); renderFeed(); toast(r.mensaje); }); }
     if (e.target.closest('[data-bloq]')) { const r = await api('/api/bloqueados'); abrir(`<h3>Cuentas bloqueadas</h3>${r.lista.map(u => `<div class="urow">${av(u, 's')}<b class="grow">${uname(u)}</b><button class="btn sm ghost" data-ub="${esc(u.id)}">Desbloquear</button></div>`).join('') || '<p class="mini" style="text-align:center">No ha bloqueado a nadie.</p>'}`);
       sh.onclick = intenta(async ev => { const u = ev.target.closest('[data-ub]'); if (u) { await api(`/api/usuarios/${u.dataset.ub}/bloquear`, {}); cerrar(); toast('Desbloqueado'); } }); }
   });
@@ -754,6 +888,177 @@ const moderar = intenta(async () => {
   const r = await api('/api/admin/denuncias'), V = Object.fromEntries(r.videos.map(v => [v.id, v]));
   extra(`${backBar('Denuncias')}${r.denuncias.map(d => { const v = V[d.video]; return v ? `<div class="card row"><div style="width:70px">${tile(v)}</div><div class="grow"><b>${d.n} denuncias</b><div class="mini">${esc(d.motivos.join(', '))}</div><div class="mini">${uname(v.autor)}</div></div><div><button class="btn sm" data-oc="${esc(v.id)}">Ocultar</button><button class="btn sm ghost" data-ok="${esc(v.id)}" style="margin-top:6px">Está bien</button></div></div>` : ''; }).join('') || vacio('No hay denuncias pendientes.')}`);
   $('#extra').onclick = intenta(async e => { const o = e.target.closest('[data-oc]'), k = e.target.closest('[data-ok]'); if (o || k) { await api('/api/admin/videos/' + (o || k).dataset[o ? 'oc' : 'ok'], { ocultar: !!o }); moderar(); } });
+});
+
+/* ---------- Bienestar, privacidad, anuncios y datos ---------- */
+function aplicarAcceso() { document.body.classList.toggle('contraste', !!cfgL.contraste); document.body.classList.toggle('letra-grande', !!cfgL.letra); }
+aplicarAcceso();
+const guardarCfgServidor = async cfg => { const r = await api('/api/perfil', { cfg }); YO = r.yo; return r; };
+function filtrosPalabras() {
+  const pint = () => { const f = (YO.cfg || {}).filtros || [];
+    abrir(`<h3>Filtrar palabras</h3><p class="mini">No verá en Para ti ni en Siguiendo los videos cuya descripción o etiquetas tengan estas palabras.</p><form id="fFil" class="row"><input id="tFil" maxlength="40" placeholder="Palabra o #etiqueta" aria-label="Palabra"><button class="btn">Agregar</button></form>
+    <div class="chips" style="flex-wrap:wrap;mask:none;-webkit-mask:none">${f.map(w => `<button class="chip" data-qf="${esc(w)}">${esc(w)} ✕</button>`).join('') || '<p class="mini">Aún no ha agregado palabras.</p>'}</div>`);
+    $('#fFil').onsubmit = intenta(async e => { e.preventDefault(); const w = $('#tFil').value.trim().toLowerCase(); if (!w) return; if (f.length >= 50) return toast('Máximo 50 palabras'); await guardarCfgServidor({ filtros: [...new Set([...f, w])] }); pint(); });
+    sh.onclick = intenta(async e => { const b = e.target.closest('[data-qf]'); if (b) { await guardarCfgServidor({ filtros: f.filter(x => x !== b.dataset.qf) }); pint(); } }); };
+  pint();
+}
+const b64aBytes = b => { const p = '='.repeat((4 - b.length % 4) % 4), r = atob((b + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...r].map(c => c.charCodeAt(0))); };
+async function activarPush() {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) throw new Error('Este navegador no permite notificaciones. En iPhone, instale Yeetzo en la pantalla de inicio primero.');
+  const per = await Notification.requestPermission(); if (per !== 'granted') throw new Error('Debe permitir las notificaciones en el navegador.');
+  const reg = await navigator.serviceWorker.ready, { clave } = await api('/api/push/clave');
+  const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64aBytes(clave) });
+  await api('/api/push/suscribir', { sub: sub.toJSON() });
+}
+async function ajustesPush() {
+  const tipos = [['megusta', 'Me gusta'], ['comentarios', 'Comentarios'], ['seguidores', 'Nuevos seguidores'], ['menciones', 'Menciones y preguntas'], ['mensajes', 'Mensajes'], ['live', 'LIVE de quienes sigo'], ['regalos', 'Regalos']];
+  let activo = false; try { activo = 'Notification' in window && Notification.permission === 'granted' && !!(await (await navigator.serviceWorker.ready).pushManager.getSubscription()); } catch (e) {}
+  const p = (YO.cfg || {}).push || {};
+  abrir(`<h3>Notificaciones</h3>${activo ? '<p class="mini" style="text-align:center">✓ Activas en este dispositivo</p>' : '<button class="btn" style="width:100%" id="pushOn">Activar en este dispositivo</button>'}
+  ${tipos.map(([k, n]) => `<label class="toggle"><span class="grow">${n}</span><input type="checkbox" class="sw" data-pt="${k}" ${p[k] !== false ? 'checked' : ''}></label>`).join('')}`);
+  const b = $('#pushOn'); if (b) b.onclick = intenta(async () => { await activarPush(); toast('Notificaciones activadas'); ajustesPush(); });
+  sh.onchange = intenta(async e => { const k = e.target.dataset.pt; if (!k) return; await guardarCfgServidor({ push: { ...((YO.cfg || {}).push || {}), [k]: e.target.checked } }); toast('Guardado'); });
+}
+/* tiempo en pantalla: se cuenta en este dispositivo */
+const hoyK = () => new Date().toLocaleDateString('en-CA');
+let uso = {}; try { uso = JSON.parse(lee('zk_uso') || '{}'); } catch (e) {}
+setInterval(() => { if (document.hidden || !YO) return; const k = hoyK(); uso[k] = (uso[k] || 0) + 15; const llaves = Object.keys(uso).sort(); while (llaves.length > 30) delete uso[llaves.shift()]; guarda('zk_uso', JSON.stringify(uso)); revisarTiempo(); }, 15000);
+function limiteMin() { const fam = ((YO && YO.cfg) || {}).familia || {}; return fam.tiempo ? fam.tiempo : (cfgL.limite || 0); }
+function revisarTiempo() {
+  if ($('.bloqueo-tiempo')) return;
+  const lim = limiteMin(), usado = (uso[hoyK()] || 0) / 60, fam = !!(((YO && YO.cfg) || {}).familia || {}).tiempo;
+  if (lim && usado >= lim && lee('zk_extra') !== hoyK()) {
+    const d = document.createElement('div'); d.className = 'bloqueo-tiempo';
+    d.innerHTML = `<div><div style="font-size:46px">⏱</div><h2>Llegó a su límite de hoy</h2><p>Lleva ${Math.round(usado)} minutos en Yeetzo. ${fam ? 'Su supervisor de Control familiar fijó este límite.' : 'Es buen momento para descansar.'}</p>${fam ? '' : '<button class="btn" id="tmMas">Seguir 15 minutos más</button>'}</div>`;
+    document.body.appendChild(d); $$('video').forEach(v => v.pause());
+    const m = $('#tmMas'); if (m) m.onclick = () => { guarda('zk_extra', hoyK()); cfgL.limite = Math.ceil(usado) + 15; guardaCfg(); d.remove(); };
+    return;
+  }
+  if (cfgL.dormir) { const [h, mi] = cfgL.dormir.split(':').map(Number), n = new Date(), t = n.getHours() * 60 + n.getMinutes(), ini = h * 60 + mi; if (t >= ini && t < ini + 1 && lee('zk_dormido') !== hoyK()) { guarda('zk_dormido', hoyK()); toast('🌙 Es su hora de dormir. Mañana sigue.'); } }
+}
+function tiempoPantalla() {
+  const dias = [...Array(7)].map((_, i) => { const d = new Date(Date.now() - (6 - i) * 864e5), k = d.toLocaleDateString('en-CA'); return { k, n: Math.round((uso[k] || 0) / 60), l: 'DLMMJVS'[d.getDay()] }; });
+  const total = dias.reduce((a, d) => a + d.n, 0), max = Math.max(1, ...dias.map(d => d.n)), fam = ((YO.cfg || {}).familia || {}).tiempo;
+  extra(`${backBar('Tiempo en pantalla')}<div class="grid2"><div class="card"><div class="mini">Hoy</div><b style="font-size:24px">${dias[6].n} min</b></div><div class="card"><div class="mini">Promedio diario (7 días)</div><b style="font-size:24px">${Math.round(total / 7)} min</b></div></div>
+  <div class="card"><b>Resumen semanal</b><div class="bars">${dias.map(d => `<div style="height:${Math.max(2, d.n / max * 100)}%" title="${d.n} min"><span>${d.l}</span></div>`).join('')}</div></div>
+  <h3>Límite diario</h3>${fam ? `<p class="mini">Control familiar fijó ${fam} minutos al día.</p>` : `<label class="toggle"><span class="grow">Avisarme y pausar al llegar a</span><select id="tmLim" style="width:auto">${[[0, 'Sin límite'], [40, '40 min'], [60, '1 hora'], [90, '1 h 30'], [120, '2 horas']].map(([v, n]) => `<option value="${v}" ${(cfgL.limite || 0) === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`}
+  <h3>Hora de dormir</h3><label class="toggle"><span class="grow">Recordarme a las</span><input type="time" id="tmDor" value="${esc(cfgL.dormir || '')}" style="width:auto"></label>
+  <p class="mini">El tiempo se cuenta en este dispositivo.</p>`);
+  $('#extra').onchange = e => { if (e.target.id === 'tmLim') { cfgL.limite = +e.target.value; guarda('zk_extra', null); } if (e.target.id === 'tmDor') cfgL.dormir = e.target.value; guardaCfg(); toast('Guardado'); };
+}
+const controlFamiliar = intenta(async () => {
+  const r = await api('/api/familia');
+  extra(`${backBar('Control familiar')}<div class="card"><p style="margin-top:0">Un adulto de confianza puede supervisar la cuenta de un adolescente: tiempo diario, modo restringido, quién le escribe y quién comenta.</p></div>
+  <h3>Soy el adolescente</h3>${r.padres.length ? r.padres.map(u => `<div class="urow">${av(u, 's')}<b class="grow">${uname(u)} supervisa su cuenta</b><button class="btn sm ghost" data-fq="${esc(u.id)}">Quitar</button></div>`).join('') : '<button class="opt" data-fcod>🔢 Generar código para mi supervisor</button>'}
+  ${YO.teen ? '' : `<h3>Soy el adulto</h3><form id="fVin" class="row"><input id="tVin" inputmode="numeric" maxlength="6" placeholder="Código de 6 números" aria-label="Código"><button class="btn">Vincular</button></form>
+  ${r.hijos.map(h => `<div class="card"><div class="row">${av(h, 's')}<b class="grow">${uname(h)}</b><button class="btn sm ghost" data-fq="${esc(h.id)}">Desvincular</button></div>
+   <label class="toggle"><span class="grow">Tiempo diario</span><select data-fa="${esc(h.id)}" data-k="tiempo" style="width:auto">${[[0, 'Sin límite'], [40, '40 min'], [60, '1 hora'], [90, '1 h 30'], [120, '2 horas']].map(([v, n]) => `<option value="${v}" ${(h.familia.tiempo || 0) === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+   <label class="toggle"><span class="grow">Modo restringido</span><input type="checkbox" class="sw" data-fa="${esc(h.id)}" data-k="restringido" ${h.familia.restringido ? 'checked' : ''}></label>
+   <label class="toggle"><span class="grow">Cuenta privada</span><input type="checkbox" class="sw" data-fa="${esc(h.id)}" data-k="privada" ${h.familia.privada || h.privada ? 'checked' : ''}></label>
+   <label class="toggle"><span class="grow">Quién le escribe</span><select data-fa="${esc(h.id)}" data-k="mensajes" style="width:auto">${[['todos', 'Todos'], ['seguidos', 'Quienes sigue'], ['nadie', 'Nadie']].map(([v, n]) => `<option value="${v}" ${(h.familia.mensajes || 'seguidos') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+   <label class="toggle"><span class="grow">Quién le comenta</span><select data-fa="${esc(h.id)}" data-k="comentarios" style="width:auto">${[['todos', 'Todos'], ['amigos', 'Amigos'], ['nadie', 'Nadie']].map(([v, n]) => `<option value="${v}" ${(h.familia.comentarios || 'amigos') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>`).join('')}`}`);
+  const f = $('#fVin'); if (f) f.onsubmit = intenta(async e => { e.preventDefault(); await api('/api/familia/vincular', { codigo: $('#tVin').value.trim() }); toast('Cuenta vinculada'); controlFamiliar(); });
+  $('#extra').onclick = intenta(async e => {
+    if (e.target.closest('[data-fcod]')) { const c = await api('/api/familia/codigo', {}); abrir(`<h3>Su código</h3><p style="text-align:center;font:800 40px Sora;letter-spacing:6px">${c.codigo}</p><p class="mini" style="text-align:center">Dígaselo al adulto que lo va a supervisar. Vence en ${c.minutos} minutos.</p>`); }
+    const q = e.target.closest('[data-fq]'); if (q) { await api(`/api/familia/${q.dataset.fq}/quitar`, {}); toast('Vínculo quitado'); controlFamiliar(); }
+  });
+  $('#extra').onchange = intenta(async e => { const h = e.target.dataset.fa; if (!h) return; const caja = e.target.closest('.card'), v = k => { const x = caja.querySelector(`[data-k="${k}"]`); return x.type === 'checkbox' ? x.checked : x.value; };
+    await api(`/api/familia/${h}/ajustes`, { tiempo: +v('tiempo'), restringido: v('restringido'), privada: v('privada'), mensajes: v('mensajes'), comentarios: v('comentarios') }); toast('Guardado'); });
+});
+const TEMAS_AD = ['Moda', 'Belleza', 'Comida', 'Deportes', 'Tecnología', 'Música', 'Viajes', 'Educación', 'Salud', 'Negocios', 'Humor', 'Mascotas', 'Hogar', 'Autos', 'Juegos'];
+function prefAnuncios() {
+  const a = (YO.cfg || {}).anuncios || {}, t = new Set(a.temas || []), sil = (YO.cfg || {}).silenciados || [];
+  abrir(`<h3>Preferencias de anuncios</h3><p class="mini">Escoja los temas que le interesan. Los anuncios de esos temas se le muestran primero.</p>
+  <div class="chips" style="flex-wrap:wrap;mask:none;-webkit-mask:none">${TEMAS_AD.map(x => `<button class="chip ${t.has(x) ? 'on' : ''}" data-tm="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+  <h3 style="text-align:left">Anunciantes silenciados</h3><p class="mini">${sil.length ? sil.length + ' cuenta(s). ' : 'Ninguno. '}Para silenciar a un anunciante, toque ⋯ en su anuncio.</p>${sil.length ? '<button class="btn ghost sm" data-limpsil>Volver a mostrarlos todos</button>' : ''}`);
+  sh.onclick = intenta(async e => { const b = e.target.closest('[data-tm]'); if (b) { t.has(b.dataset.tm) ? t.delete(b.dataset.tm) : t.add(b.dataset.tm); await guardarCfgServidor({ anuncios: { ...a, temas: [...t] } }); prefAnuncios(); }
+    if (e.target.closest('[data-limpsil]')) { await guardarCfgServidor({ silenciados: [] }); prefAnuncios(); } });
+}
+const promocionar = intenta(async v => {
+  if (YO.teen) return toast('Promocionar es para mayores de 18 años.');
+  const r = await api('/api/promos'); let dias = 3, tema = '';
+  const pint = () => { abrir(`<h3>Promocionar video</h3><p class="mini" style="text-align:center">Su video aparece como «Patrocinado» en Para ti de Yeetzo y también en SkyFanz.</p>
+    <div class="gifts cinco">${r.planes.map(p => `<button class="gift ${p.dias === dias ? 'on' : ''}" data-pd="${p.dias}"><b>${p.dias}</b>${p.dias === 1 ? 'día' : 'días'}<div class="mini">${pesos(p.valor)}</div></button>`).join('')}</div>
+    <label class="mini">Tema del anuncio (opcional)</label><select id="pTema"><option value="">Sin tema</option>${r.temas.map(x => `<option ${x === tema ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
+    <button class="btn" style="width:100%;margin-top:12px" id="pPagar">Pagar ${pesos(r.planes.find(p => p.dias === dias).valor)} con Bold</button>`);
+    sh.onclick = intenta(async e => { const b = e.target.closest('[data-pd]'); if (b) { tema = $('#pTema').value; dias = +b.dataset.pd; return pint(); }
+      if (e.target.id === 'pPagar') pagarBold(await api('/api/promos', { video: v.id, dias, tema: $('#pTema').value })); }); };
+  pint();
+});
+const misPromos = intenta(async () => {
+  const r = await api('/api/promos'), E = { pendiente: 'Esperando pago', activa: 'Activa', terminada: 'Terminada' };
+  extra(`${backBar('Mis promociones')}${r.promos.map(p => `<div class="card row"><div class="grow"><b>${esc((p.texto || 'Video').slice(0, 60))}</b><div class="mini">${p.dias} día(s) · ${pesos(p.valor)} · ${E[p.estado] || esc(p.estado)}${p.hasta ? ' · hasta ' + fecha(p.hasta) : ''}</div></div><div style="text-align:right"><b>${fmt(p.impresiones)}</b><div class="mini">vistas</div><b>${fmt(p.clics)}</b><div class="mini">toques</div></div></div>`).join('') || vacio('Aún no ha promocionado videos. En uno de sus videos toque ⋯ › Promocionar.')}`);
+});
+const descargarDatos = intenta(async () => {
+  const r = await fetch(API + '/api/mis-datos', { headers: { Authorization: 'Bearer ' + TOK } }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'No se pudo descargar');
+  const b = await r.blob(), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'mis-datos-yeetzo.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('Sus datos se descargaron');
+});
+/* descargar video con la marca de Yeetzo */
+async function descargarConMarca(v) {
+  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) { const a = document.createElement('a'); a.href = urlVer(v.url); a.download = 'yeetzo-' + v.id + '.mp4'; a.click(); return; }
+  abrir(`<h3>Preparando su video…</h3><div class="subiendo"><i id="dmBar"></i></div><p class="mini" style="text-align:center">Le ponemos la marca de Yeetzo. No cierre esta ventana.</p>`);
+  try {
+    const vd = document.createElement('video'); vd.crossOrigin = 'anonymous'; vd.src = urlVer(v.url); vd.playsInline = true; vd.preload = 'auto';
+    await new Promise((ok, mal) => { vd.onloadeddata = ok; vd.onerror = () => mal(new Error('No se pudo leer el video')); });
+    const c = document.createElement('canvas'), W = c.width = vd.videoWidth, H = c.height = vd.videoHeight, x = c.getContext('2d');
+    const ac = new (window.AudioContext || window.webkitAudioContext)(), src = ac.createMediaElementSource(vd), dst = ac.createMediaStreamDestination(); src.connect(dst);
+    const st = new MediaStream([...c.captureStream(30).getVideoTracks(), ...dst.stream.getAudioTracks()]);
+    const tipo = ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) || '';
+    const rec = new MediaRecorder(st, tipo ? { mimeType: tipo, videoBitsPerSecond: 5e6 } : {}), partes = [];
+    rec.ondataavailable = e => e.data.size && partes.push(e.data);
+    const fin = new Promise(ok => rec.onstop = ok);
+    const tam = Math.round(Math.min(W, H) * .055), marca = () => { x.drawImage(vd, 0, 0, W, H); const y = vd.currentTime < vd.duration / 2 ? tam * 1.6 : H - tam * 1.6;
+      x.font = `800 ${tam}px Sora, system-ui, sans-serif`; x.textBaseline = 'middle'; x.shadowColor = '#000a'; x.shadowBlur = tam / 3; x.fillStyle = '#fff'; x.fillText('Yeetzo', tam * .8, y); x.font = `600 ${tam * .6}px system-ui, sans-serif`; x.fillText('@' + v.autor.u, tam * .8, y + tam * .95); x.shadowBlur = 0;
+      const b = $('#dmBar'); if (b) b.style.width = (vd.currentTime / vd.duration * 100) + '%'; };
+    let lazo; const paso = () => { marca(); if (!vd.ended) lazo = requestAnimationFrame(paso); };
+    rec.start(500); await vd.play(); paso(); await new Promise(ok => vd.onended = ok); cancelAnimationFrame(lazo); marca(); rec.stop(); await fin; ac.close();
+    const m = (rec.mimeType || 'video/webm').split(';')[0], b = new Blob(partes, { type: m }), a = document.createElement('a');
+    a.href = URL.createObjectURL(b); a.download = 'yeetzo-' + v.id + (m.includes('mp4') ? '.mp4' : '.webm'); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4);
+    api(`/api/videos/${v.id}/compartido`, {}).catch(() => {}); cerrar(); toast('Video descargado');
+  } catch (e) { cerrar(); toast(e.message || 'No se pudo descargar'); }
+}
+/* elegir sonido de la biblioteca */
+const elegirSonido = intenta(async () => {
+  const r = await api('/api/sonidos'); let au = null;
+  abrir(`<h3>Sonidos</h3><input id="bsS" placeholder="Buscar sonido" aria-label="Buscar sonido"><div id="lsS" style="max-height:50vh;overflow:auto"></div>`);
+  const pint = f => { $('#lsS').innerHTML = r.sonidos.filter(x => !f || x.nombre.toLowerCase().includes(f)).map(x => `<div class="urow"><span class="disc" style="animation:none;width:36px;height:36px"><i style="background:${colDe(x.id)}"></i></span><div class="grow"><b>${esc(x.nombre)}</b><div class="mini">${fmt(x.videos)} videos</div></div>${x.url ? `<button class="btn sm ghost" data-oir="${esc(x.id)}" aria-label="Escuchar">▶</button>` : ''}<button class="btn sm" data-usa="${esc(x.id)}">Usar</button></div>`).join('') || '<p class="mini">No hay sonidos con ese nombre.</p>'; };
+  pint(''); $('#bsS').oninput = e => pint(e.target.value.trim().toLowerCase());
+  sh.onclick = e => { const o = e.target.closest('[data-oir]'), u = e.target.closest('[data-usa]'), S = id => r.sonidos.find(x => x.id === id);
+    if (o) { const s = S(o.dataset.oir); if (au) { au.pause(); if (au._id === s.id) { au = null; return; } } au = new Audio(urlVer(s.url)); au._id = s.id; au.currentTime = +s.desde || 0; au.play().catch(() => {}); }
+    if (u) { if (au) au.pause(); const s = S(u.dataset.usa); crear.son = s.id; crear.sonNombre = s.nombre; cerrar(); pintarCrear(); } };
+  sh.parentNode.addEventListener('click', function f(e) { if (e.target === sh.parentNode) { if (au) au.pause(); sh.parentNode.removeEventListener('click', f); } });
+});
+/* preguntas y respuestas del perfil */
+async function pintarPreguntas(cont, perfil) {
+  const mio = YO && YO.id === perfil.id;
+  const r = await api(`/api/usuarios/${perfil.id}/preguntas`);
+  cont.innerHTML = `${!mio ? (YO ? `<form class="row" data-fpreg><input maxlength="150" placeholder="Hágale una pregunta a @${esc(perfil.u)}" aria-label="Pregunta"><button class="btn">Preguntar</button></form>` : '<p class="mini">Inicie sesión para preguntar.</p>') : '<p class="mini">Aquí llegan las preguntas que le hacen. Solo se publican las que usted responda.</p>'}
+  ${r.preguntas.map(p => `<div class="card"><div class="mini">@${esc(p.de)} preguntó</div><b>${esc(p.texto)}</b>${p.respuesta ? `<p style="margin:6px 0 0">${esc(p.respuesta)}</p>` : mio ? `<form class="row" data-fresp="${esc(p.id)}" style="margin-top:6px"><input maxlength="300" placeholder="Su respuesta" aria-label="Respuesta"><button class="btn sm">Responder</button></form>` : ''}${mio ? `<button class="mini" data-qocul="${esc(p.id)}" style="color:var(--soft);margin-top:4px">Ocultar</button>` : ''}</div>`).join('') || `<p class="mini">${mio ? 'Aún no le han hecho preguntas.' : 'Aún no hay preguntas respondidas.'}</p>`}`;
+  cont.onsubmit = intenta(async e => { e.preventDefault(); const f = e.target, i = f.querySelector('input'), t = i.value.trim(); if (!t) return;
+    if (f.hasAttribute('data-fpreg')) { await api(`/api/usuarios/${perfil.id}/preguntas`, { texto: t }); i.value = ''; toast('Pregunta enviada'); }
+    else { await api(`/api/preguntas/${f.dataset.fresp}/responder`, { texto: t }); pintarPreguntas(cont, perfil); } });
+  cont.onclick = intenta(async e => { const o = e.target.closest('[data-qocul]'); if (o) { await api(`/api/preguntas/${o.dataset.qocul}/ocultar`, {}); pintarPreguntas(cont, perfil); } });
+}
+/* programa de creadores */
+const programaCreadores = intenta(async () => {
+  const r = await api('/api/creadores'), pct = (a, b) => Math.min(100, Math.round(a / b * 100));
+  extra(`${backBar('Programa de creadores')}<div class="card"><p style="margin-top:0">Yeetzo le paga por las vistas de sus videos: <b>${pesos(r.tarifaMil)} por cada 1.000 vistas</b>. Se liquida cada mes.</p></div>
+  ${r.miembro ? `<div class="grid2"><div class="card"><div class="mini">Vistas de ${esc(r.mes)}</div><b style="font-size:22px">${fmt(r.vistasMes)}</b></div><div class="card"><div class="mini">Estimado del mes</div><b style="font-size:22px">${pesos(r.estimadoMes)}</b></div></div>
+   <div class="card row"><div class="grow"><div class="mini">Saldo para cobrar</div><b style="font-size:22px">${pesos(r.saldo)}</b></div><button class="btn sm" data-cret ${r.saldo < 50000 ? 'disabled' : ''}>Cobrar</button></div><p class="mini">Retiro mínimo $50.000.</p>
+   <h3>Meses anteriores</h3>${r.historial.map(h => `<div class="urow"><b class="grow">${esc(h.mes)}</b><span class="mini">${fmt(h.vistas)} vistas</span><b>${pesos(h.valor)}</b></div>`).join('') || '<p class="mini">Su primer pago llega al cerrar este mes.</p>'}`
+  : `<h3>Requisitos</h3>
+   <div class="card"><div class="row"><span class="grow">1.000 seguidores</span><b>${fmt(r.actual.seguidores)}</b></div><div class="barra-enc"><i style="width:${pct(r.actual.seguidores, r.requisitos.seguidores)}%"></i></div>
+   <div class="row"><span class="grow">10.000 vistas en 30 días</span><b>${fmt(r.actual.vistas30)}</b></div><div class="barra-enc"><i style="width:${pct(r.actual.vistas30, r.requisitos.vistas)}%"></i></div>
+   <div class="row"><span class="grow">Ser mayor de 18 años</span><b>${r.requisitos.mayor ? '✓' : '✗'}</b></div></div>
+   <button class="btn" style="width:100%" data-cuni ${r.cumple ? '' : 'disabled'}>${r.cumple ? 'Unirme al programa' : 'Aún no cumple los requisitos'}</button>`}`);
+  $('#extra').onclick = intenta(async e => { if (e.target.closest('[data-cuni]')) { await api('/api/creadores/unirme', {}); toast('¡Bienvenido al programa!'); programaCreadores(); }
+    if (e.target.closest('[data-cret]')) { abrir(`<h3>Cobrar</h3><form id="fCr" class="row"><input id="nCr" type="number" min="50000" max="${r.saldo}" value="${r.saldo}" aria-label="Valor"><button class="btn">Solicitar</button></form>`);
+      $('#fCr').onsubmit = intenta(async ev => { ev.preventDefault(); const x = await api('/api/creadores/retiro', { valor: +$('#nCr').value }); cerrar(); toast(x.mensaje); programaCreadores(); }); } });
+});
+const tarifaCreadores = intenta(async () => {
+  const r = await api('/api/creadores');
+  abrir(`<h3>Pago a creadores</h3><p class="mini">Cuánto paga Yeetzo por cada 1.000 vistas a los miembros del programa.</p><form id="fTar" class="row"><input id="nTar" type="number" min="0" max="100000" value="${r.tarifaMil}" aria-label="Pesos por 1.000 vistas"><button class="btn">Guardar</button></form>`);
+  $('#fTar').onsubmit = intenta(async e => { e.preventDefault(); const x = await api('/api/admin/tarifa', { tarifaMil: +$('#nTar').value }); cerrar(); toast('Tarifa: ' + pesos(x.tarifaMil) + ' por 1.000 vistas'); });
 });
 
 /* ---------- Verificación ---------- */

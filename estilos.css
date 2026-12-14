@@ -187,3 +187,30 @@ input[type=radio]{width:auto;flex:0 0 auto;margin:0;accent-color:var(--az)}
 .chips>*{flex:none;white-space:nowrap}
 
 .uno{display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 3px;margin-left:3px;border-radius:5px;background:linear-gradient(135deg,#FFE48A,#D4A017 55%,#B8860B);color:#3A2600;font:900 10px/1 Sora,sans-serif;vertical-align:1px;box-shadow:0 0 0 1px #FFF3B0 inset,0 1px 4px #0006}
+
+.efectos{position:absolute;left:0;right:0;bottom:132px;display:flex;gap:10px;justify-content:center;z-index:2;overflow-x:auto;padding:0 12px;scrollbar-width:none}
+.efectos button{flex:none;width:54px;height:54px;border-radius:50%;border:2px solid #fff6;background:#0008;color:#fff;font-size:24px;display:grid;place-items:center}
+.efectos button.on{border-color:var(--cl);box-shadow:0 0 0 3px #4A9BE866}
+.efectos button small{display:none}
+.camsub{position:absolute;left:16px;right:16px;bottom:200px;text-align:center;z-index:2;font-weight:700;text-shadow:0 2px 6px #000;min-height:22px}
+.subt{position:absolute;left:16px;right:76px;bottom:190px;z-index:2;text-align:center;font-weight:700;font-size:16px;background:#000a;border-radius:8px;padding:4px 8px;display:none}
+.tag.patro{background:#E0A21A;color:#201400;margin-bottom:6px;display:inline-block}
+body.contraste{--soft:#E6EEF7;--line:#8FCBFF}
+body.contraste .mini{color:#E6EEF7}
+body.letra-grande{font-size:18px}
+body.letra-grande .mini{font-size:14px}
+.bloqueo-tiempo{position:fixed;inset:0;z-index:60;background:#040D1AF5;display:grid;place-items:center;text-align:center;padding:30px}
+.barra-enc{height:10px;border-radius:6px;background:#ffffff1a;overflow:hidden;margin:4px 0 8px}
+.barra-enc i{display:block;height:100%;background:var(--cl)}
+.batalla{position:absolute;left:12px;right:12px;top:64px;z-index:4;background:#000a;border-radius:12px;padding:8px}
+.batalla .vs{display:flex;height:14px;border-radius:7px;overflow:hidden}
+.batalla .vs i:first-child{background:#FF2E63}.batalla .vs i:last-child{background:#4A9BE8}
+.lvpanel{position:absolute;right:10px;top:120px;z-index:4;display:flex;flex-direction:column;gap:8px}
+.lvpanel button{width:44px;height:44px;border-radius:50%;background:#0009;color:#fff;border:1px solid #fff3;font-size:18px}
+.enc-live{position:absolute;left:12px;right:70px;top:120px;z-index:4;background:#000b;border-radius:12px;padding:10px}
+form.row>input,form.row>select{flex:1;min-width:0}
+form.row>.btn,form.row>button{flex:none}
+.barra-enc{display:block}
+.gifts.cinco{grid-template-columns:repeat(5,1fr);gap:6px}
+.gifts.cinco .gift{padding:10px 2px}
+.gifts.cinco .gift b{font-size:22px}
