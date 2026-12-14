@@ -160,7 +160,7 @@ function clipHTML(v) {
    <div class="u" data-perfil="${esc(v.autor.id)}">${uname(v.autor)} <small class="mini">· ${hace(v.creado)}</small></div>
    <p>${rich(v.texto)}</p>
    ${s ? `<div class="snd" data-sonido="${esc(v.sonido)}">♪ <span>${esc(s[0])}</span></div>` : v.tipo === 'video' ? `<div class="snd" data-sonido="${esc('v:' + v.id)}">♪ <span>Sonido original — @${esc(v.autor.u)}</span></div>` : ''}
-   ${p ? `<button class="prod" data-prod="${esc(p.id)}">🛍 ${esc(p.nombre)} · <b>${pesos(p.precio)}</b></button>` : ''}
+   
   </div>
   <div class="rail">
    <button data-a="seguir" aria-label="Perfil">${av(v.autor)}${v.yoSigo || v.mio ? '' : '<span class="plus">+</span>'}</button>
@@ -402,21 +402,24 @@ function sigStory() { const s = HIST[sv.i]; if (!s) return cerrarStory(); if (sv
 function cerrarStory() { clearTimeout(sv.t); $('#storyV').classList.remove('on'); $('#storyV').innerHTML = ''; if ($('#histFila')) pintarHistorias(); }
 
 /* ---------- Navegación ---------- */
-let prev = 'feed', atras = null;
+let prev = 'feed', atras = null, vistaAct = 'feed';
 function go(v) {
   if (v !== 'extra') atras = null;
-  if (v !== 'extra' && v !== 'live') prev = v;
   if (['crear', 'bandeja', 'perfil'].includes(v) && necesitaCuenta()) return;
+  // «Volver» regresa a la pantalla principal anterior (nunca a la misma)
+  if (v !== vistaAct && !['extra', 'live'].includes(vistaAct) && vistaAct !== v) prev = vistaAct;
+  if (prev === v) prev = 'feed';
+  vistaAct = v;
   $$('.view').forEach(x => x.classList.toggle('on', x.id === v));
   $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   $('#top').style.display = v === 'feed' ? 'flex' : 'none';
   $$('#feed video').forEach(x => { if (v !== 'feed') x.pause(); });
   if (v !== 'live') salirLive();
   if (v === 'feed') observar();
-  ({ perfil: pintarPerfil, tienda: pintarTienda, crear: pintarCrear, bandeja: pintarBandeja, buscar: pintarBuscar })[v]?.();
+  ({ perfil: pintarPerfil, crear: pintarCrear, bandeja: pintarBandeja, buscar: pintarBuscar })[v]?.();
   $('#' + v).scrollTop = 0;
 }
-$('#nav').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v === 'crear' && !crear.blob) { if (necesitaCuenta()) return; crear.modo = 'post'; crear.de = null; return abrirEstudio('camara'); } go(b.dataset.v); };
+$('#nav').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v === 'amigos') { if (necesitaCuenta()) return; setFiltro('amigos'); $$('#nav button').forEach(x => x.classList.toggle('on', x === b)); return; } if (b.dataset.v === 'crear' && !crear.blob) { if (necesitaCuenta()) return; crear.modo = 'post'; crear.de = null; return abrirEstudio('camara'); } go(b.dataset.v); };
 function setFiltro(f) { filtro = f; $$('#feedTabs button').forEach(b => b.classList.toggle('on', b.dataset.f === f)); go('feed'); renderFeed(); }
 $('#feedTabs').onclick = e => { const b = e.target.closest('button'); if (b) setFiltro(b.dataset.f); };
 $('#btnBuscar').onclick = () => go('buscar');
@@ -445,8 +448,8 @@ async function pintarBuscar() {
       sonidos: r.sonidos.map(s => `<button class="opt" data-sonido="${s.id}">♪ ${esc(s.nombre)}</button>`).join('') || vac,
       etiquetas: r.etiquetas.map(t => `<button class="opt" data-tag="${esc(t.t)}"># ${esc(t.t)}<span class="mini grow" style="text-align:right">${fmt(t.n)} videos</span></button>`).join('') || vac,
       live: r.lives.map(l => `<button class="opt" data-live="${esc(l.id)}"><span class="tag ad" style="background:var(--hot);color:#fff">LIVE</span>${esc(l.titulo)} · ${uname(l.autor)}</button>`).join('') || vac,
-      tienda: r.productos.length ? '<div class="grid2">' + r.productos.map(pcard).join('') + '</div>' : vac }[btab];
-    cu.innerHTML = `<div class="subtabs">${[['principal', 'Principal'], ['usuarios', 'Usuarios'], ['videos', 'Videos'], ['sonidos', 'Sonidos'], ['live', 'LIVE'], ['etiquetas', 'Etiquetas'], ['tienda', 'Tienda']].map(([k, n]) => `<button class="${btab === k ? 'on' : ''}" data-bt="${k}">${n}</button>`).join('')}</div>${out}`;
+      tienda: vac }[btab];
+    cu.innerHTML = `<div class="subtabs">${[['principal', 'Principal'], ['usuarios', 'Usuarios'], ['videos', 'Videos'], ['sonidos', 'Sonidos'], ['live', 'LIVE'], ['etiquetas', 'Etiquetas']].map(([k, n]) => `<button class="${btab === k ? 'on' : ''}" data-bt="${k}">${n}</button>`).join('')}</div>${out}`;
   }
   $('#buscar').onclick = e => { const q = e.target.closest('[data-q]'); if (q) { bq = q.dataset.q; bres = null; return pintarBuscar(); } if (e.target.closest('[data-borrah]')) { guarda('zk_hb', null); pintarBuscar(); } const t = e.target.closest('[data-bt]'); if (t) { btab = t.dataset.bt; pintarBuscar(); } const l = e.target.closest('[data-live]'); if (l) entrarLive(l.dataset.live); };
 }
@@ -516,7 +519,6 @@ const entrarLive = intenta(async (id, videoPropio, lookInicial) => {
   lvActual = id;
   $('#live').innerHTML = `<div class="lv"><div class="scene" style="background:radial-gradient(120% 80% at 50% 30%,#13284A,#040D1A 70%)"><div class="big" id="lvAviso">${vid ? 'Conectando…' : esc(l.titulo)}</div></div><video id="lvVideo" playsinline autoplay ${mio ? 'muted' : ''}></video><video id="lvRival" playsinline autoplay></video><div class="lvguests" id="lvGuests"></div>
   <div class="lvtop">${av(l.autor, 's')}<div class="grow"><b>${esc(l.autor.u)}</b><div class="mini" id="lvVis">👁 ${fmt(l.espectadores)}</div>${mio ? '<div class="mini lvest" id="lvEstado">Conectando…</div>' : ''}</div><span class="lvbadge">LIVE</span>${mio ? '<button class="btn-fin" data-lfin aria-label="Terminar el LIVE">■ Terminar</button>' : '<button class="ico lvx" data-lx aria-label="Salir">✕</button>'}</div>
-  ${l.producto ? `<button class="prod" data-prod="${esc(l.producto.id)}" style="position:absolute;left:12px;top:70px;z-index:3">🛍 ${esc(l.producto.nombre)} · <b>${pesos(l.producto.precio)}</b></button>` : ''}
   <div id="lvBat"></div><div id="lvEnc"></div>${mio ? '<div class="efectos lvefx" id="lvEf" style="display:none"></div>' : ''}
   <div class="lvpanel">${mio ? `<button data-lefx aria-label="Belleza y efectos">${ICO.mejorar}<span>Mejorar</span></button><button data-lenc aria-label="Encuesta">${IC('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>')}<span>Encuesta</span></button><button data-linv aria-label="Invitados">${IC('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>')}<span>Invitados</span></button><button data-lbat aria-label="Batalla">${IC('<path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6M16 16l4 4M19 21l2-2"/><path d="M9.5 6.5 14 2h3v3l-4.5 4.5"/><path d="m5 14 4 4M7 17l-3 3M3 19l2 2"/>')}<span>Batalla</span></button>` : `<button data-luni aria-label="Pedir unirme">${IC('<circle cx="10" cy="8" r="3.5"/><path d="M3.5 20a6.5 6.5 0 0 1 13 0"/><path d="M19 8v6M16 11h6"/>')}<span>Unirme</span></button>`}</div>
   <div class="lvchat" id="lvChat"></div>
