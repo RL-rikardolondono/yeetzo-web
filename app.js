@@ -325,6 +325,7 @@ async function abrirComentarios(v, orden = 'relevantes') {
 
 /* ---------- Regalos y billetera ---------- */
 const REG = [['rosa', '🌹', 'Rosa', 1], ['aplauso', '👏', 'Aplauso', 5], ['fiesta', '🎉', 'Fiesta', 10], ['cafe', '☕', 'Café', 30], ['leon', '🦁', 'León', 50], ['cohete', '🚀', 'Cohete', 100], ['copa', '🏆', 'Copa', 300], ['diamante', '💎', 'Diamante', 1000]];
+const VAL_DIAMANTE = 10; // pesos por diamante (lo confirma el servidor)
 async function abrirRegalo(u, ctx, alEnviar) {
   if (necesitaCuenta()) return;
   if (COINS == null) try { COINS = (await api('/api/yo')).coins; } catch (e) {}
@@ -332,6 +333,7 @@ async function abrirRegalo(u, ctx, alEnviar) {
   const pint = () => {
     abrir(`<h3>Regalar a ${uname(u)}</h3><p class="mini" style="text-align:center">Saldo: <span class="coin"></span> <b>${(COINS ?? 0).toLocaleString('es-CO')}</b> SkyCoins (los mismos de SkyFanz)</p>
     <div class="gifts">${REG.map((g, i) => `<button class="gift ${i === sel ? 'on' : ''}" data-g="${i}"><b>${g[1]}</b>${g[2]}<div class="mini">${g[3]} SC</div></button>`).join('')}</div>
+    <p class="mini" style="text-align:center;margin:10px 0 0">${uname(u)} recibe ${REG[sel][3].toLocaleString('es-CO')} diamantes (${pesos(REG[sel][3] * VAL_DIAMANTE)})</p>
     <div class="row" style="margin-top:14px"><button class="btn ghost" data-rec>Recargar</button><button class="btn grow" id="enviarRegalo">Enviar ${REG[sel][2]}</button></div>`);
     sh.onclick = intenta(async e => {
       const g = e.target.closest('[data-g]'); if (g) { sel = +g.dataset.g; return pint(); }
@@ -1078,11 +1080,12 @@ const billetera = intenta(async () => {
   const r = await api('/api/billetera'); COINS = r.coins;
   const R = Object.fromEntries(REG.map(g => [g[0], g]));
   abrir(`<h3>Billetera</h3><div class="card row"><span class="coin" style="width:34px;height:34px"></span><div class="grow"><b style="font-size:22px">${(r.coins ?? 0).toLocaleString('es-CO')}</b> SkyCoins<div class="mini">Saldo compartido con SkyFanz</div></div><button class="btn sm" data-rec>Recargar</button></div>
-  <div class="card row"><span style="font-size:30px">💎</span><div class="grow"><b style="font-size:22px">${(+r.diamantes).toLocaleString('es-CO')}</b> diamantes<div class="mini">Lo que recibe en regalos.</div></div>${YO.teen ? '' : '<button class="btn sm ghost" data-ret>Cobrar</button>'}</div>
+  <div class="card row"><span style="font-size:30px">💎</span><div class="grow"><b style="font-size:22px">${(+r.diamantes).toLocaleString('es-CO')}</b> diamantes<div class="mini">Valen ${pesos((+r.diamantes) * (r.valorDiamante || VAL_DIAMANTE))} · 1 diamante = ${pesos(r.valorDiamante || VAL_DIAMANTE)}</div></div>${YO.teen ? '' : '<button class="btn sm ghost" data-ret>Cobrar</button>'}</div>
   <h3 style="text-align:left">Movimientos</h3>${r.historial.map(h => `<div class="urow"><span style="font-size:22px">${(R[h.regalo] || [])[1] || '🎁'}</span><div class="grow">${h.t === 'enviado' ? 'Regalo enviado' : 'Regalo recibido'}<div class="mini">${hace(h.creado)}</div></div><b>${h.t === 'enviado' ? '−' : '+'}${h.sc}</b></div>`).join('') || '<p class="mini">Sin movimientos.</p>'}`);
   sh.onclick = intenta(async e => { if (e.target.closest('[data-rec]')) recargar();
     if (e.target.closest('[data-ret]')) cobrar(); });
-  function cobrar() { abrir(`<h3>Cobrar diamantes</h3><p class="mini">Mínimo 10.000 diamantes. SkyNet Genesis le escribe para hacer el pago.</p><form id="fRet" class="row"><input id="nRet" type="number" min="10000" placeholder="Cantidad" aria-label="Cantidad"><button class="btn">Solicitar</button></form>`);
+  function cobrar() { const vd = r.valorDiamante || VAL_DIAMANTE; abrir(`<h3>Cobrar diamantes</h3><p class="mini">Cada diamante vale ${pesos(vd)}. Mínimo 10.000 diamantes (${pesos(10000 * vd)}). SkyNet Genesis le escribe para hacer el pago.</p><form id="fRet" class="row"><input id="nRet" type="number" min="10000" max="${+r.diamantes}" placeholder="Cantidad" aria-label="Cantidad"><button class="btn">Solicitar</button></form><p class="mini" id="vRet" style="text-align:center"></p>`);
+    $('#nRet').oninput = () => { $('#vRet').textContent = 'Recibirá ' + pesos((+$('#nRet').value || 0) * vd); };
     $('#fRet').onsubmit = intenta(async ev => { ev.preventDefault(); const r2 = await api('/api/retiro', { diamantes: +$('#nRet').value }); cerrar(); toast(r2.mensaje); }); }
 });
 const studio = intenta(async () => {
@@ -1115,7 +1118,7 @@ function config() {
   <label class="toggle"><span class="grow">Idioma</span>${sel('cIdioma', 'es', [['es', 'Español']])}</label>
   <h3>Reproducción</h3><label class="toggle"><span class="grow">Pasar al siguiente video solo</span><input type="checkbox" class="sw" id="cAuto" ${cfgL.autoscroll ? 'checked' : ''}></label>
   <h3>Dispositivos</h3><button class="opt" data-dispos><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="14" height="10" rx="1.5"/><path d="M6 18h6M9 14v4"/><rect x="17" y="8" width="5" height="12" rx="1.2"/></svg> Dispositivos vinculados</button>
-  ${YO.super || YO.administrada ? '<h3>Cuentas</h3><button class="opt" data-cuentasadm><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg> Cuentas que administro</button>' : ''}${YO.super ? '<h3>Administración</h3><button class="opt" data-mod><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg> Denuncias por revisar</button><button class="opt" data-vadm><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg> Verificaciones por revisar</button><button class="opt" data-tarifa><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .9-3 2s1 1.7 3 2 3 1 3 2.2-1.3 1.8-3 1.8c-1.5 0-2.6-.6-3-1.6M12 6v2M12 16v2"/></svg> Pago a creadores por vistas</button><button class="opt" data-prueba><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg> Pago de prueba de $1.000</button>' : ''}
+  ${YO.super || YO.administrada ? '<h3>Cuentas</h3><button class="opt" data-cuentasadm><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg> Cuentas que administro</button>' : ''}${YO.super ? '<h3>Administración</h3><button class="opt" data-mod><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg> Denuncias por revisar</button><button class="opt" data-vadm><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg> Verificaciones por revisar</button><button class="opt" data-tarifa><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .9-3 2s1 1.7 3 2 3 1 3 2.2-1.3 1.8-3 1.8c-1.5 0-2.6-.6-3-1.6M12 6v2M12 16v2"/></svg> Pago a creadores por vistas</button><button class="opt" data-retadm><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v10H3z"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/></svg> Retiros por pagar</button><button class="opt" data-prueba><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg> Pago de prueba de $1.000</button>' : ''}
   <button class="opt" data-inst><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13M7 11l5 5 5-5M4 21h16"/></svg> Instalar Yeetzo</button>
   <h3>Sus datos</h3><button class="opt" data-datos><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13M7 11l5 5 5-5M4 21h16"/></svg> Descargar mis datos</button><button class="opt" data-desact><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></svg> Desactivar mi cuenta</button><button class="opt" data-elim style="color:#FFB4C2"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg> Eliminar mi cuenta de Yeetzo</button>
   <a class="opt" href="terminos.html" style="color:inherit;text-decoration:none"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></svg> Términos de uso</a><a class="opt" href="privacidad.html" style="color:inherit;text-decoration:none"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Política de privacidad</a>
@@ -1138,6 +1141,7 @@ function config() {
     if (e.target.closest('[data-verif]')) verificacion();
     if (e.target.closest('[data-vadm]')) revisarVerif();
     if (e.target.closest('[data-cuentasadm]')) cuentasAdm();
+    if (e.target.closest('[data-retadm]')) retirosAdm();
     if (e.target.closest('[data-dispos]')) dispositivos();
     if (e.target.closest('[data-filtros]')) filtrosPalabras();
     if (e.target.closest('[data-push]')) ajustesPush();
@@ -1355,6 +1359,14 @@ const verificacion = intenta(async () => {
     const tipo = ($('#extra input[name=vplan]:checked') || {}).value;
     pagarBold(await api('/api/verificacion', { tipo, nombre: $('#vNombre').value }));
   });
+});
+const retirosAdm = intenta(async () => {
+  const r = await api('/api/admin/retiros');
+  extra(`${backBar('Retiros por pagar')}<p class="mini" style="margin:0 0 12px">1 diamante = ${pesos(r.valorDiamante)}. Pague por fuera (transferencia o Nequi) y luego márquelo como pagado.</p>
+  ${r.retiros.map(x => `<div class="card"><div class="row"><div class="grow"><b>@${esc(x.u)}</b> · ${esc(x.nombre || '')}<div class="mini">${esc(x.correo || '')} · ${hace(x.creado)} · ${x.tipo === 'creador' ? 'Pago por vistas' : (+x.diamantes).toLocaleString('es-CO') + ' diamantes'}</div></div><b>${pesos(x.valor)}</b></div>
+  ${x.estado === 'solicitado' ? `<div class="row" style="margin-top:10px"><button class="btn sm ghost" data-rr="${x.id}">Rechazar</button><button class="btn sm grow" data-rp="${x.id}">Marcar pagado</button></div>` : `<div class="mini" style="margin-top:6px">${x.estado === 'pagado' ? 'Pagado' : 'Rechazado'}</div>`}</div>`).join('') || '<p class="mini" style="text-align:center">No hay solicitudes.</p>'}`);
+  $('#extra').onclick = intenta(async e => { const p = e.target.closest('[data-rp]'), q = e.target.closest('[data-rr]'); if (!p && !q) return;
+    await api('/api/admin/retiros/' + (p || q).dataset[p ? 'rp' : 'rr'], { estado: p ? 'pagado' : 'rechazado' }); toast(p ? 'Marcado como pagado' : 'Rechazado; los diamantes vuelven a la persona'); retirosAdm(); });
 });
 const cuentasAdm = intenta(async () => {
   const r = await api('/api/admin/cuentas'), todas = [r.principal, ...r.cuentas].filter(Boolean);
