@@ -836,7 +836,7 @@ function panelLook(cont, L, alCambiar) {
     : tab === 'maquillaje' ? `<div class="est-col"><span>Labios</span><div>${LABIALES.map(([c, n]) => `<button class="est-sw ${L.lab === c ? 'on' : ''}" data-lk="lab" data-v="${c}" aria-label="Labial ${n}" style="background:${c || 'transparent'}">${c ? '' : '⦸'}</button>`).join('')}</div></div>
        <div class="est-col"><span>Ojos</span><div>${SOMBRAS.map(([c, n]) => `<button class="est-sw ${L.som === c ? 'on' : ''}" data-lk="som" data-v="${c}" aria-label="Sombra ${n}" style="background:${c || 'transparent'}">${c ? '' : '⦸'}</button>`).join('')}</div></div>`
     : tab === 'efectos' ? pils(EFECTOS.map(([k, , n]) => [k, n]), 'ef', L.ef) : pils(FILTROS_CAM, 'fil', L.fil);
-  cont.innerHTML = `<div class="est-pt">${[['belleza', 'Belleza'], ['maquillaje', 'Maquillaje'], ['efectos', 'Efectos'], ['filtros', 'Filtros']].map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-lt="${k}">${n}</button>`).join('')}<button class="est-rest" data-lrest>Quitar todo</button></div>${cuerpo}`;
+  cont.innerHTML = `<div class="est-pt">${[['belleza', 'Belleza'], ['maquillaje', 'Maquillaje'], ['efectos', 'Efectos'], ['filtros', 'Filtros']].map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-lt="${k}">${n}</button>`).join('')}<button class="est-rest" data-lrest>Quitar todo</button><button class="est-listo" data-lcerrar>Listo</button></div>${cuerpo}`;
   const aplicar = async cambio => { const nuevo = { ...L, ...cambio };
     if ((usaCara(nuevo) && !faceLm) || (nuevo.ef === 'borroso' && !segm)) { toast('Cargando…'); try { if (usaCara(nuevo)) await cargarVision('cara'); if (nuevo.ef === 'borroso') await cargarVision('fondo'); } catch (er) { return toast('Este equipo no pudo cargar esta opción.'); } }
     Object.assign(L, nuevo); alCambiar(); };
@@ -844,6 +844,7 @@ function panelLook(cont, L, alCambiar) {
   cont.onclick = async e => {
     e.stopPropagation();
     const t = e.target.closest('[data-lt]'); if (t) { cont.dataset.tab = t.dataset.lt; return panelLook(cont, L, alCambiar); }
+    if (e.target.closest('[data-lcerrar]')) { cont.style.display = 'none'; return; }
     if (e.target.closest('[data-lrest]')) { await aplicar({ ...LOOK0 }); return panelLook(cont, L, alCambiar); }
     const b = e.target.closest('[data-lk]'); if (!b) return;
     await aplicar({ [b.dataset.lk]: b.dataset.v }); panelLook(cont, L, alCambiar);
@@ -921,7 +922,7 @@ function pintarEstudio() {
       <button class="est-emitir" data-ea="emitir">Emitir LIVE</button></div>`;
   }
   E.className = 'estudio modo-' + m + (est.panel ? ' con-panel' : '');
-  E.innerHTML = arriba + cuerpo + (est.panel && !grabando ? `<div class="est-panel" id="estPanel"></div>` : '') + (grabando ? '' : tabs) + '<div class="est-cuenta" id="estCuenta"></div>';
+  E.innerHTML = arriba + cuerpo + (est.panel && !grabando ? `<div class="est-velo" data-ea="cerrarpanel"></div><div class="est-panel-c"><div class="est-asa" data-ea="cerrarpanel"></div><div class="est-panel" id="estPanel"></div></div>` : '') + (grabando ? '' : tabs) + '<div class="est-cuenta" id="estCuenta"></div>';
   if (est.panel && !grabando) pintarPanel();
   const car = $('#estCar'), hu = car && car.querySelector('.est-hueco'); if (hu) car.scrollLeft = hu.offsetLeft + hu.offsetWidth / 2 - car.clientWidth / 2;
   pintarMinis();
@@ -946,15 +947,15 @@ function pintarPanel() {
   const P = $('#estPanel'), L = camLook, p = est.panel; if (!P) return;
   if (p === 'mejorar') {
     P.dataset.tab = P.dataset.tab || 'belleza'; const tab = P.dataset.tab;
-    P.innerHTML = `<div class="est-pt"><button class="${tab === 'belleza' ? 'on' : ''}" data-pt="belleza">Belleza</button><button class="${tab === 'maquillaje' ? 'on' : ''}" data-pt="maquillaje">Maquillaje</button><button class="est-rest" data-ea="restablecer">Restablecer</button></div>
+    P.innerHTML = `<div class="est-pt"><button class="${tab === 'belleza' ? 'on' : ''}" data-pt="belleza">Belleza</button><button class="${tab === 'maquillaje' ? 'on' : ''}" data-pt="maquillaje">Maquillaje</button><button class="est-rest" data-ea="restablecer">Restablecer</button><button class="est-listo" data-ea="cerrarpanel">Listo</button></div>
       ${tab === 'belleza' ? deslizador('bel', 'Suavizar', L.bel / 3) + deslizador('ilu', 'Iluminar', L.ilu) + deslizador('rub', 'Rubor', L.rub)
       : `<div class="est-col"><span>Labios</span><div>${LABIALES.map(([c, n]) => `<button class="est-sw ${L.lab === c ? 'on' : ''}" data-lab="${c}" aria-label="Labial ${n}" style="background:${c || 'transparent'}">${c ? '' : '⦸'}</button>`).join('')}</div></div>
          <div class="est-col"><span>Ojos</span><div>${SOMBRAS.map(([c, n]) => `<button class="est-sw ${L.som === c ? 'on' : ''}" data-som="${c}" aria-label="Sombra ${n}" style="background:${c || 'transparent'}">${c ? '' : '⦸'}</button>`).join('')}</div></div>`}`;
   } else if (p === 'filtros') {
     const v = $('#camV'); let foto = ''; try { const c = document.createElement('canvas'); c.width = 96; c.height = 128; const x = c.getContext('2d'); const k = Math.max(96 / v.videoWidth, 128 / v.videoHeight); x.drawImage(v, (96 - v.videoWidth * k) / 2, (128 - v.videoHeight * k) / 2, v.videoWidth * k, v.videoHeight * k); foto = c.toDataURL('image/jpeg', .7); } catch (e) {}
-    P.innerHTML = `<div class="est-pt"><button class="on">Filtros</button></div><div class="est-fils">${FILTROS_CAM.map(([f, n]) => `<button class="${L.fil === f ? 'on' : ''}" data-fl="${esc(f)}"><i style="background-image:url(${foto});filter:${f || 'none'}"></i><span>${n}</span></button>`).join('')}</div>`;
+    P.innerHTML = `<div class="est-pt"><button class="on">Filtros</button><button class="est-listo" data-ea="cerrarpanel">Listo</button></div><div class="est-fils">${FILTROS_CAM.map(([f, n]) => `<button class="${L.fil === f ? 'on' : ''}" data-fl="${esc(f)}"><i style="background-image:url(${foto});filter:${f || 'none'}"></i><span>${n}</span></button>`).join('')}</div>`;
   } else if (p === 'efectos') {
-    P.innerHTML = `<div class="est-pt"><button class="on">Efectos</button></div><div class="est-car est-car-p">${EFECTOS.map(minEf).join('')}</div>`;
+    P.innerHTML = `<div class="est-pt"><button class="on">Efectos</button><button class="est-listo" data-ea="cerrarpanel">Listo</button></div><div class="est-car est-car-p">${EFECTOS.map(minEf).join('')}</div>`;
   }
 }
 async function cambiarLook(cambio) {
@@ -982,6 +983,7 @@ function tomarFoto() {
 async function cuentaAtras(n) { const c = $('#estCuenta'); for (let i = n; i > 0; i--) { c.textContent = i; c.classList.add('on'); await new Promise(r => setTimeout(r, 1000)); } c.classList.remove('on'); }
 $('#estudio').addEventListener('input', e => { const s = e.target.dataset.sl; if (!s) return; const v = +e.target.value / 100; e.target.nextElementSibling.textContent = e.target.value; cambiarLook({ [s]: s === 'bel' ? v * 3 : v }); });
 $('#estudio').addEventListener('click', intenta(async e => {
+  if (e.target.closest('[data-ea="cerrarpanel"]')) { est.panel = ''; return pintarEstudio(); }
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.em && !camRec) { const viejo = est.modo; est.modo = b.dataset.em; est.panel = ''; pintarEstudio(); if (est.modo === 'crear') apagarCamara(); else if (viejo === 'crear' || !camSt) prenderCamara(); return; }
   if (b.dataset.ed !== undefined) { est.dur = +b.dataset.ed; return pintarEstudio(); }

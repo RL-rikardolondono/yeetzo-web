@@ -354,3 +354,12 @@ form.row>.btn,form.row>button{flex:none}
 .lvpanel{gap:14px}
 .lvpanel button{width:auto;height:auto;border-radius:0;background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;color:#fff;font-size:11px;font-weight:600;text-shadow:0 1px 3px #000a}
 .lvpanel button svg{filter:drop-shadow(0 1px 2px #0008)}
+
+.est-velo{position:absolute;inset:0;z-index:5}
+.est-panel-c{position:absolute;left:0;right:0;bottom:0;z-index:6}
+.est-panel-c .est-panel{position:relative}
+.est-asa{position:absolute;top:-22px;left:0;right:0;height:22px;z-index:7;display:flex;justify-content:center;align-items:flex-end}
+.est-asa::after{content:"";width:42px;height:5px;border-radius:3px;background:#ffffffb3;margin-bottom:6px;box-shadow:0 1px 4px #0006}
+.est-listo{margin-left:12px;background:#FE2C55;color:#fff!important;border-radius:16px;padding:6px 16px!important;font-size:14px!important;font-weight:700!important;border:none!important;margin-bottom:0!important}
+.est-pt .est-rest+.est-listo{margin-left:12px}
+.est-pt>.est-listo:not(.est-rest+.est-listo){margin-left:auto}
