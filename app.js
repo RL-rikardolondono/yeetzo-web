@@ -416,7 +416,7 @@ function go(v) {
   ({ perfil: pintarPerfil, tienda: pintarTienda, crear: pintarCrear, bandeja: pintarBandeja, buscar: pintarBuscar })[v]?.();
   $('#' + v).scrollTop = 0;
 }
-$('#nav').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.v); };
+$('#nav').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.v === 'crear' && !crear.blob) { if (necesitaCuenta()) return; crear.modo = 'post'; crear.de = null; return abrirEstudio('camara'); } go(b.dataset.v); };
 function setFiltro(f) { filtro = f; $$('#feedTabs button').forEach(b => b.classList.toggle('on', b.dataset.f === f)); go('feed'); renderFeed(); }
 $('#feedTabs').onclick = e => { const b = e.target.closest('button'); if (b) setFiltro(b.dataset.f); };
 $('#btnBuscar').onclick = () => go('buscar');
@@ -505,13 +505,9 @@ const verLives = intenta(async () => {
   ${r.lives.length ? `<div class="grid2">${r.lives.map(l => `<button class="pcard" data-live="${esc(l.id)}"><div class="im" style="background:radial-gradient(120% 90% at 50% 20%,#1B3A66,#040D1A 75%);font:800 16px Sora;padding:10px;position:relative"><span class="tag ad" style="background:var(--hot);color:#fff;position:absolute;top:8px;left:8px">LIVE</span>${esc(l.titulo)}</div><div class="t">${uname(l.autor)}<div class="mini">👁 ${fmt(l.espectadores)}</div></div></button>`).join('')}</div>` : vacio('No hay nadie en LIVE ahora mismo.')}`);
   $('#extra').onclick = e => { const l = e.target.closest('[data-live]'); if (l) entrarLive(l.dataset.live); if (e.target.closest('[data-golive]')) miLive(); };
 });
-function miLive() {
-  if (necesitaCuenta()) return;
-  abrir(`<h3>Iniciar LIVE</h3><input id="lvTit" placeholder="Título de su LIVE" maxlength="80" aria-label="Título"><p class="mini">Se avisará a sus seguidores. Necesita permitir la cámara y el micrófono.</p><button class="btn" style="width:100%" id="lvGo">Transmitir</button>`);
-  $('#lvGo').onclick = intenta(async () => { const t = $('#lvTit').value.trim(); const r = await api('/api/live/iniciar', { titulo: t }); cerrar(); entrarLive(r.id, r.video); });
-}
+function miLive() { if (necesitaCuenta()) return; abrirEstudio('live'); }
 async function cargarLiveKit() { if (window.LivekitClient) return window.LivekitClient; await new Promise((ok, mal) => { const s = document.createElement('script'); s.src = 'lib/livekit-client.umd.js?v=2.26.3'; s.onload = ok; s.onerror = mal; document.head.appendChild(s); }); return window.LivekitClient; }
-const entrarLive = intenta(async (id, videoPropio) => {
+const entrarLive = intenta(async (id, videoPropio, lookInicial) => {
   const r = await api(`/api/live/${id}/entrar`, {}), l = r.live, mio = YO && l.autor.id === YO.id, vid = videoPropio || r.video;
   lvActual = id;
   $('#live').innerHTML = `<div class="lv"><div class="scene" style="background:radial-gradient(120% 80% at 50% 30%,#13284A,#040D1A 70%)"><div class="big" id="lvAviso">${vid ? 'Conectando…' : esc(l.titulo)}</div></div><video id="lvVideo" playsinline autoplay ${mio ? 'muted' : ''}></video><video id="lvRival" playsinline autoplay></video><div class="lvguests" id="lvGuests"></div>
@@ -617,7 +613,7 @@ const entrarLive = intenta(async (id, videoPropio) => {
     } catch (e) { } finally { cambiando = false; }
   }
   if (vid) {
-    try { lvSala = await conectar(vid, mio); if (mio) estadoHost(lvSala); }
+    try { lvSala = await conectar(vid, mio); if (mio) { estadoHost(lvSala); if (lookInicial && lookActivo(lookInicial)) { Object.assign(lvLook, lookInicial); aplicarEfectoLive().catch(() => {}); } } }
     catch (e) { aviso(mio ? (window.isSecureContext && navigator.mediaDevices ? 'Permita la cámara y el micrófono para transmitir' : 'Abra Yeetzo en https://yeetzo.com para usar la cámara') : 'No se pudo conectar el video'); }
   } else if (mio) {
     try { const st = await navigator.mediaDevices.getUserMedia({ video: true, audio: false }); if (lvActual !== id) { st.getTracks().forEach(t => t.stop()); return; } $('#lvVideo').srcObject = st; $('#lvVideo')._st = st; $('#lvAviso').textContent = ''; toast('El video en vivo se activa al conectar el servicio de transmisión. El chat y los regalos ya funcionan.'); } catch (e) {}
@@ -721,7 +717,7 @@ function pintarCrear() {
     const po = $('#cProgOn'), pv = $('#cProg'); if (po) crear.prog = po.checked && pv.value ? pv.value : ''; };
   const usarArchivo = (f, subs) => { if (!/^(video|image)\//.test(f.type)) return toast('Elija un video o una foto'); keep(); if (crear.blob) URL.revokeObjectURL(crear.blob); crear.file = f; crear.blob = URL.createObjectURL(f); crear.tipo = f.type.startsWith('image/') ? 'foto' : 'video'; crear.ini = 0; crear.fin = 0; crear.subs = Array.isArray(subs) ? subs : []; pintarCrear(); };
   $('#archivo').onchange = e => { const f = e.target.files[0]; if (f) usarArchivo(f); };
-  const ac = $('#abrirCam'); if (ac) ac.onclick = () => { keep(); abrirCamara(usarArchivo); };
+  const ac = $('#abrirCam'); if (ac) ac.onclick = () => { keep(); abrirEstudio('camara'); };
   $('#crear').onclick = e => {
     const m = e.target.closest('[data-modo]'); if (m) { keep(); crear.modo = m.dataset.modo; crear.de = null; return pintarCrear(); }
     const f = e.target.closest('[data-fil]'); if (f) { keep(); crear.fil = f.dataset.fil; return pintarCrear(); }
@@ -763,10 +759,10 @@ const FILTROS_CAM = [['', 'Normal'], ['sepia(.3) saturate(1.3) brightness(1.05)'
 const BELLEZA = [[0, 'Natural'], [1, 'Suave'], [2, 'Media'], [3, 'Alta']];
 const LABIALES = [['', 'Sin'], ['#B3123A', 'Rojo'], ['#C2185B', 'Fucsia'], ['#7B1E3A', 'Vino'], ['#E57373', 'Coral'], ['#A0522D', 'Nude']];
 const SOMBRAS = [['', 'Sin'], ['#5D4037', 'Café'], ['#6A1B9A', 'Morada'], ['#1E3A8A', 'Azul'], ['#C9A227', 'Dorada']];
-const LOOK0 = { ef: 'ninguno', fil: '', bel: 0, lab: '', rub: 0, som: '' };
+const LOOK0 = { ef: 'ninguno', fil: '', bel: 0, ilu: 0, lab: '', rub: 0, som: '' };
 let camLook = { ...LOOK0 };
 const CARA_EF = ['gafas', 'orejas', 'gato', 'conejo', 'bigote', 'corona', 'corazones', 'brillos'];
-const lookActivo = L => L.ef !== 'ninguno' || !!L.fil || L.bel > 0 || !!L.lab || L.rub > 0 || !!L.som;
+const lookActivo = L => L.ef !== 'ninguno' || !!L.fil || L.bel > 0 || L.ilu > 0 || !!L.lab || L.rub > 0 || !!L.som;
 const usaCara = L => L.bel > 0 || !!L.lab || L.rub > 0 || !!L.som || CARA_EF.includes(L.ef);
 let faceLm = null, segm = null;
 async function cargarVision(cual) {
@@ -783,7 +779,7 @@ const OJOS = [[33, 160, 158, 133, 153, 144], [263, 387, 385, 362, 380, 373]];
 const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; };
 /* dibuja un cuadro con belleza, maquillaje, efecto y filtro (sirve para grabar y para LIVE) */
 function dibujarEfecto(ctx, v, W, H, t, L = camLook, espejo = camFrente === 'user') {
-  const fil = [L.fil, L.bel ? `brightness(${1 + .035 * L.bel}) saturate(${1 + .04 * L.bel})` : ''].filter(Boolean).join(' ') || 'none';
+  const fil = [L.fil, L.ilu ? `brightness(${1 + .1 * L.ilu}) contrast(${1 - .04 * L.ilu}) saturate(${1 + .06 * L.ilu})` : ''].filter(Boolean).join(' ') || 'none';
   ctx.save(); if (espejo) { ctx.translate(W, 0); ctx.scale(-1, 1); }
   if (L.ef === 'borroso' && segm) {
     const r = segm.segmentForVideo(v, t); const m = r.categoryMask; ctx.filter = 'blur(14px) ' + (fil === 'none' ? '' : fil); ctx.drawImage(v, 0, 0, W, H); ctx.filter = 'none';
@@ -791,7 +787,7 @@ function dibujarEfecto(ctx, v, W, H, t, L = camLook, espejo = camFrente === 'use
       const pc = dibujarEfecto._p || (dibujarEfecto._p = document.createElement('canvas')); pc.width = W; pc.height = H; const p2 = pc.getContext('2d'); p2.filter = fil; p2.drawImage(v, 0, 0, W, H); p2.filter = 'none'; p2.globalCompositeOperation = 'destination-in'; p2.drawImage(tmp, 0, 0, W, H); p2.globalCompositeOperation = 'source-over'; ctx.drawImage(pc, 0, 0); m.close(); }
   } else { ctx.filter = fil; ctx.drawImage(v, 0, 0, W, H); ctx.filter = 'none'; }
   if (faceLm && usaCara(L)) {
-    const r = faceLm.detectForVideo(v, t);
+    const r = dibujarEfecto._r && dibujarEfecto._v === v && t - dibujarEfecto._rt < 30 ? dibujarEfecto._r : (dibujarEfecto._v = v, dibujarEfecto._rt = t, dibujarEfecto._r = faceLm.detectForVideo(v, t));
     for (const lm of r.faceLandmarks || []) {
       const P = i => [lm[i].x * W, lm[i].y * H], camino = (ids, cerrar = true) => { ids.forEach((k, n) => { const p = P(k); n ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); if (cerrar) ctx.closePath(); };
       const oi = P(33), od = P(263), fr = P(10), ancho = Math.hypot(od[0] - oi[0], od[1] - oi[1]), ang = Math.atan2(od[1] - oi[1], od[0] - oi[0]);
@@ -804,7 +800,7 @@ function dibujarEfecto(ctx, v, W, H, t, L = camLook, espejo = camFrente === 'use
       if (L.som) PARPADO.forEach(([pa, ce]) => { ctx.save(); ctx.beginPath(); const lid = pa.map(P), br = ce.map(P).reverse(); lid.forEach((p, n) => n ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
         br.forEach((q, n) => { const p = lid[Math.round(n / (br.length - 1) * (lid.length - 1))]; ctx.lineTo(p[0] + (q[0] - p[0]) * .55, p[1] + (q[1] - p[1]) * .55); }); ctx.closePath();
         ctx.filter = `blur(${Math.max(2, ancho * .03)}px)`; ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = rgba(L.som, .55); ctx.fill(); ctx.restore(); });
-      if (L.rub > 0) [50, 280].forEach(k => { const [x, y] = P(k), rr = ancho * .38, g = ctx.createRadialGradient(x, y, 0, x, y, rr); g.addColorStop(0, `rgba(232,96,118,${.22 + .1 * L.rub})`); g.addColorStop(1, 'rgba(232,96,118,0)'); ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rr, 0, 7); ctx.fill(); ctx.restore(); });
+      if (L.rub > 0) [50, 280].forEach(k => { const [x, y] = P(k), rr = ancho * .38, g = ctx.createRadialGradient(x, y, 0, x, y, rr); g.addColorStop(0, `rgba(232,96,118,${.34 * Math.min(1, L.rub)})`); g.addColorStop(1, 'rgba(232,96,118,0)'); ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rr, 0, 7); ctx.fill(); ctx.restore(); });
       if (L.lab) { ctx.save(); ctx.beginPath(); camino(LABIO_EXT); camino(LABIO_INT); ctx.filter = `blur(${Math.max(1, ancho * .012)}px)`;
         ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = rgba(L.lab, .6); ctx.fill('evenodd'); ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = rgba(L.lab, .22); ctx.fill('evenodd'); ctx.restore(); }
       /* efectos divertidos */
@@ -848,38 +844,182 @@ function panelLook(cont, L, alCambiar, bloqueado) {
 }
 function lazoCamara() {
   const v = $('#camV'), c = $('#camC'); cancelAnimationFrame(camLoop);
-  if (!lookActivo(camLook)) { c.style.display = 'none'; v.style.display = ''; return; }
-  c.style.display = ''; v.style.display = 'none';
+  if (!lookActivo(camLook)) { c.style.display = 'none'; v.style.opacity = 1; return; }
+  c.style.display = 'block'; v.style.opacity = 0;
   const paso = () => { if (v.videoWidth) { if (c.width !== v.videoWidth) { c.width = v.videoWidth; c.height = v.videoHeight; } try { dibujarEfecto(c.getContext('2d'), v, c.width, c.height, performance.now()); } catch (e) {} } camLoop = requestAnimationFrame(paso); };
   paso();
 }
-function pintarEfectos() { const c = $('#camEf'); c.className = 'lookp'; panelLook(c, camLook, lazoCamara, () => !!camRec); }
 function iniciarVoz() {
   camSubs = []; const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return;
   try { const r = new SR(); r.lang = 'es-CO'; r.continuous = true; r.interimResults = true; let t0 = 0;
     r.onresult = ev => { for (let i = ev.resultIndex; i < ev.results.length; i++) { const res = ev.results[i], t = (Date.now() - camT0) / 1000; if (!res.isFinal) { if (!t0) t0 = t; $('#camSub').textContent = res[0].transcript; } else { const tx = res[0].transcript.trim(); if (tx) camSubs.push({ t0: Math.max(0, (t0 || t) - .3), t1: t + .2, txt: tx.slice(0, 120) }); t0 = 0; $('#camSub').textContent = ''; } } };
     r.onend = () => { if (camRec && camVoz === r) try { r.start(); } catch (e) {} }; r.start(); camVoz = r; } catch (e) {}
 }
-async function abrirCamara(alTerminar) {
-  const c = $('#camara'); c.classList.add('on');
-  const arrancar = async () => { if (camSt) camSt.getTracks().forEach(t => t.stop()); try { camSt = await navigator.mediaDevices.getUserMedia({ video: { facingMode: camFrente, width: { ideal: 1080 }, height: { ideal: 1920 } }, audio: true }); $('#camV').srcObject = camSt; } catch (e) { toast('Permita la cámara y el micrófono para grabar.'); cerrarCam(); } };
-  await arrancar();
-  $('#camGirar').onclick = () => { if (camRec) return; camFrente = camFrente === 'user' ? 'environment' : 'user'; arrancar(); };
-  $('#camX').onclick = cerrarCam;
-  pintarEfectos(); lazoCamara();
-  $('#camRec').onclick = () => {
-    if (!camSt) return;
-    if (camRec) { camRec.stop(); return; }
-    const tipo = ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
-    const fuente = !lookActivo(camLook) ? camSt : new MediaStream([...$('#camC').captureStream(30).getVideoTracks(), ...camSt.getAudioTracks()]);
-    const partes = []; camRec = new MediaRecorder(fuente, tipo ? { mimeType: tipo, videoBitsPerSecond: 4e6 } : {});
-    camRec.ondataavailable = e => e.data.size && partes.push(e.data);
-    camRec.onstop = () => { const m = (camRec.mimeType || 'video/webm').split(';')[0]; const f = new File(partes, 'yeetzo.' + (m.includes('mp4') ? 'mp4' : 'webm'), { type: m }); camRec = null; if (camVoz) { try { camVoz.stop(); } catch (e) {} camVoz = null; } clearInterval(camTimer); $('#camRec').classList.remove('on'); const subs = camSubs.slice(); cerrarCam(); alTerminar(f, subs); };
-    camRec.start(500); camT0 = Date.now(); $('#camRec').classList.add('on'); iniciarVoz();
-    camTimer = setInterval(() => { const s = Math.floor((Date.now() - camT0) / 1000); $('#camT').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' / 1:00'; if (s >= 60 && camRec) camRec.stop(); }, 250);
-  };
+/* ---------- Estudio de cámara (CÁMARA · CREAR · LIVE), al estilo de las apps grandes ---------- */
+const IC = (d, w = 26) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICO = {
+  x: IC('<path d="M6 6l12 12M18 6 6 18"/>'), girar: IC('<path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>'),
+  reloj: IC('<circle cx="12" cy="13.5" r="7.5"/><path d="M10 2.5h4M12 13.5l3-3"/>'), mejorar: IC('<path d="m3 21 12-12"/><path d="m13.5 7.5 3 3"/><path d="M18 2v3M16.5 3.5h3M20 9v2M19 10h2M8 3v2M7 4h2"/>'),
+  filtros: IC('<circle cx="9" cy="10" r="5.5"/><circle cx="15" cy="10" r="5.5"/><circle cx="12" cy="15" r="5.5"/>'), efectos: IC('<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5s1.3 1.8 3.5 1.8 3.5-1.8 3.5-1.8"/><path d="M9 9.5h.01M15 9.5h.01"/>'),
+  son: IC('<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>', 18), galeria: IC('<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.8"/><path d="m21 15-4-4L6 21"/>'),
+  compartir: IC('<path d="m15 17 5-5-5-5"/><path d="M4 18v-2a4 4 0 0 1 4-4h12"/>'), vel: IC('<path d="M12 14l4-4"/><path d="M3.3 17a9 9 0 1 1 17.4 0"/>'),
+  foto: IC('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', 30), video: IC('<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/>', 30),
+  historia: IC('<circle cx="12" cy="12" r="9" stroke-dasharray="3 2.5"/><path d="M12 8v8M8 12h8"/>', 30), sonido2: IC('<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>', 30),
+  mas: IC('<path d="M12 5v14M5 12h14"/>', 30)
+};
+const est = { modo: 'camara', dur: 60, reloj: 0, vel: 1, panel: '', titulo: '' };
+let estMini = null, estMiniT = null, estSon = null;
+function tomarArchivo(f, subs) {
+  if (!f || !/^(video|image)\//.test(f.type)) return toast('Elija un video o una foto');
+  if (crear.blob) URL.revokeObjectURL(crear.blob);
+  Object.assign(crear, { file: f, blob: URL.createObjectURL(f), tipo: f.type.startsWith('image/') ? 'foto' : 'video', ini: 0, fin: 0, subs: Array.isArray(subs) ? subs : [] });
+  if (crear.modo !== 'historia') crear.modo = crear.tipo === 'foto' ? 'foto' : (/duo|unir/.test(crear.modo) ? crear.modo : 'post');
+  cerrarCam(); go('crear');
 }
-function cerrarCam() { cancelAnimationFrame(camLoop); if (camVoz) { try { camVoz.stop(); } catch (e) {} camVoz = null; } $('#camSub').textContent = ''; if (camRec) { camRec.onstop = null; camRec.stop(); camRec = null; } clearInterval(camTimer); if (camSt) camSt.getTracks().forEach(t => t.stop()); camSt = null; $('#camara').classList.remove('on'); $('#camT').textContent = '0:00 / 1:00'; }
+async function abrirCamara() { return abrirEstudio('camara'); }
+async function abrirEstudio(modo) {
+  if (necesitaCuenta()) return;
+  est.modo = modo || 'camara'; est.panel = '';
+  $('#camara').classList.add('on'); pintarEstudio();
+  if (est.modo !== 'crear') await prenderCamara();
+  cargarVision('cara').then(() => pintarMinis()).catch(() => {});
+}
+async function prenderCamara() {
+  if (camSt) camSt.getTracks().forEach(t => t.stop());
+  try { camSt = await navigator.mediaDevices.getUserMedia({ video: { facingMode: camFrente, width: { ideal: 1080 }, height: { ideal: 1920 } }, audio: true }); $('#camV').srcObject = camSt; $('#camV').classList.toggle('espejo', camFrente === 'user'); lazoCamara(); pintarMinis(); }
+  catch (e) { toast(window.isSecureContext ? 'Permita la cámara y el micrófono.' : 'Abra Yeetzo en https://yeetzo.com para usar la cámara.'); }
+}
+function apagarCamara() { cancelAnimationFrame(camLoop); clearInterval(estMiniT); if (camSt) camSt.getTracks().forEach(t => t.stop()); camSt = null; $('#camV').srcObject = null; }
+function herramienta(k, ico, n, extra) { return `<button class="est-h ${est.panel === k ? 'on' : ''}" data-eh="${k}" aria-label="${n}">${ico}<span>${n}${extra ? ` <b>${extra}</b>` : ''}</span></button>`; }
+function pintarEstudio() {
+  const E = $('#estudio'), grabando = !!camRec, m = est.modo;
+  const tabs = `<nav class="est-tabs">${m === 'camara' ? `<button class="est-gal" data-ea="galeria" aria-label="Galería">${ICO.galeria}</button>` : '<span class="est-gal-v"></span>'}<div>${[['camara', 'CÁMARA'], ['crear', 'CREAR'], ['live', 'LIVE']].map(([k, n]) => `<button class="${m === k ? 'on' : ''}" data-em="${k}">${n}</button>`).join('')}</div><span class="est-gal-v"></span></nav>`;
+  const arriba = `<div class="est-top"><button class="est-ic" data-ea="cerrar" aria-label="Cerrar">${ICO.x}</button>
+    ${m === 'camara' && grabando ? '<span></span>' : m === 'camara' ? `<button class="est-son" data-ea="sonido">${ICO.son}<span>${esc(estSon ? estSon.nombre : 'Agregar sonido')}</span></button>` : m === 'live' ? '<span class="est-tit-live">LIVE</span>' : '<span class="est-tit">CREAR</span>'}
+    ${m !== 'crear' ? `<button class="est-ic" data-eh="girar" aria-label="Girar cámara">${ICO.girar}</button>` : '<span style="width:44px"></span>'}</div>`;
+  let cuerpo = '';
+  if (m === 'camara') {
+    cuerpo = `${grabando ? `<div class="est-tiempo" id="estTiempo">0:00</div>` : `<div class="est-der">${herramienta('girar', ICO.girar, 'Girar')}${herramienta('reloj', ICO.reloj, 'Temporizador', est.reloj ? est.reloj + ' s' : '')}${herramienta('vel', ICO.vel, 'Velocidad', est.vel !== 1 ? est.vel + 'x' : '')}${herramienta('mejorar', ICO.mejorar, 'Mejorar')}${herramienta('filtros', ICO.filtros, 'Filtros')}</div>`}
+      ${grabando || est.panel ? '' : `<div class="est-dur">${[[600, '10 min'], [60, '60 s'], [15, '15 s'], [0, 'FOTO']].map(([d, n]) => `<button class="${est.dur === d ? 'on' : ''}" data-ed="${d}">${n}</button>`).join('')}</div>`}
+      <div class="est-fila ${grabando ? 'grabando' : ''}"><div class="est-car" id="estCar">${grabando ? '' : EFECTOS.slice(0, 3).map(minEf).join('') + '<span class="est-hueco"></span>' + EFECTOS.slice(3).map(minEf).join('')}</div>
+        <button class="est-disparo ${est.dur === 0 ? 'foto' : ''} ${grabando ? 'on' : ''}" data-ea="disparo" aria-label="${est.dur === 0 ? 'Tomar foto' : grabando ? 'Detener' : 'Grabar'}"><i id="estAnillo"></i><b></b></button></div>`;
+  } else if (m === 'crear') {
+    cuerpo = `<div class="est-crear"><div class="est-crear-h">${[['video', ICO.video, 'Subir video'], ['foto', ICO.foto, 'Subir foto'], ['historia', ICO.historia, 'Historia'], ['sonido', ICO.sonido2, 'Mi sonido']].map(([k, ic, n]) => `<button data-ec="${k}">${ic}<span>${n}</span></button>`).join('')}</div>
+      <button class="est-nuevo" data-ec="video"><span>${ICO.mas}</span>Video nuevo</button>
+      <p class="est-nota">Videos de hasta 10 minutos. Puede recortar, poner texto, filtros, sonido y subtítulos antes de publicar.</p></div>
+      <input type="file" id="estArch" hidden>`;
+  } else {
+    cuerpo = `<div class="est-live">${est.panel ? '' : `<input id="estTitLive" maxlength="80" placeholder="Agregue un título para su LIVE" value="${esc(est.titulo)}" aria-label="Título del LIVE">`}
+      <div class="est-rejilla">${herramienta('girar', ICO.girar, 'Girar')}${herramienta('mejorar', ICO.mejorar, 'Mejorar')}${herramienta('efectos', ICO.efectos, 'Efectos')}${herramienta('filtros', ICO.filtros, 'Filtros')}${herramienta('compartir', ICO.compartir, 'Compartir')}</div>
+      <button class="est-emitir" data-ea="emitir">Emitir LIVE</button></div>`;
+  }
+  E.className = 'estudio modo-' + m + (est.panel ? ' con-panel' : '');
+  E.innerHTML = arriba + cuerpo + (est.panel && !grabando ? `<div class="est-panel" id="estPanel"></div>` : '') + (grabando ? '' : tabs) + '<div class="est-cuenta" id="estCuenta"></div>';
+  if (est.panel && !grabando) pintarPanel();
+  const car = $('#estCar'), hu = car && car.querySelector('.est-hueco'); if (hu) car.scrollLeft = hu.offsetLeft + hu.offsetWidth / 2 - car.clientWidth / 2;
+  pintarMinis();
+}
+function minEf([k, e, n]) { return `<button class="est-ef ${camLook.ef === k ? 'on' : ''}" data-ef="${k}" aria-label="${n}"><canvas width="112" height="112" data-min="${k}"></canvas>${k === 'ninguno' ? '' : `<em>${e}</em>`}<span>${n}</span></button>`; }
+/* miniaturas: la cámara en vivo con cada efecto, como en las apps grandes */
+function pintarMinis() {
+  clearInterval(estMiniT);
+  const v = $('#camV'), cs = $$('#estudio canvas[data-min]'); if (!cs.length) return;
+  if (!estMini) { estMini = document.createElement('canvas'); }
+  const paso = () => {
+    if (!v.videoWidth || !$('#camara.on')) return;
+    const W = 180, H = Math.round(180 * v.videoHeight / v.videoWidth); estMini.width = W; estMini.height = H; const x = estMini.getContext('2d'), t = performance.now();
+    $$('#estudio canvas[data-min]').forEach(c => { const k = c.dataset.min, L = { ...camLook, ef: k === 'borroso' && !segm ? 'ninguno' : k };
+      try { dibujarEfecto(x, v, W, H, t, L, camFrente === 'user'); } catch (e) { x.drawImage(v, 0, 0, W, H); }
+      const q = c.getContext('2d'), lado = Math.min(W, H), sx = (W - lado) / 2, sy = Math.max(0, (H - lado) * .35); q.clearRect(0, 0, 112, 112); q.drawImage(estMini, sx, sy, lado, lado, 0, 0, 112, 112); });
+  };
+  paso(); estMiniT = setInterval(paso, 1200);
+}
+function deslizador(k, n, v) { return `<label class="est-sl"><span>${n}</span><input type="range" min="0" max="100" value="${Math.round(v * 100)}" data-sl="${k}"><b>${Math.round(v * 100)}</b></label>`; }
+function pintarPanel() {
+  const P = $('#estPanel'), L = camLook, p = est.panel; if (!P) return;
+  if (p === 'mejorar') {
+    P.dataset.tab = P.dataset.tab || 'belleza'; const tab = P.dataset.tab;
+    P.innerHTML = `<div class="est-pt"><button class="${tab === 'belleza' ? 'on' : ''}" data-pt="belleza">Belleza</button><button class="${tab === 'maquillaje' ? 'on' : ''}" data-pt="maquillaje">Maquillaje</button><button class="est-rest" data-ea="restablecer">Restablecer</button></div>
+      ${tab === 'belleza' ? deslizador('bel', 'Suavizar', L.bel / 3) + deslizador('ilu', 'Iluminar', L.ilu) + deslizador('rub', 'Rubor', L.rub)
+      : `<div class="est-col"><span>Labios</span><div>${LABIALES.map(([c, n]) => `<button class="est-sw ${L.lab === c ? 'on' : ''}" data-lab="${c}" aria-label="Labial ${n}" style="background:${c || 'transparent'}">${c ? '' : '⦸'}</button>`).join('')}</div></div>
+         <div class="est-col"><span>Ojos</span><div>${SOMBRAS.map(([c, n]) => `<button class="est-sw ${L.som === c ? 'on' : ''}" data-som="${c}" aria-label="Sombra ${n}" style="background:${c || 'transparent'}">${c ? '' : '⦸'}</button>`).join('')}</div></div>`}`;
+  } else if (p === 'filtros') {
+    const v = $('#camV'); let foto = ''; try { const c = document.createElement('canvas'); c.width = 96; c.height = 128; const x = c.getContext('2d'); const k = Math.max(96 / v.videoWidth, 128 / v.videoHeight); x.drawImage(v, (96 - v.videoWidth * k) / 2, (128 - v.videoHeight * k) / 2, v.videoWidth * k, v.videoHeight * k); foto = c.toDataURL('image/jpeg', .7); } catch (e) {}
+    P.innerHTML = `<div class="est-pt"><button class="on">Filtros</button></div><div class="est-fils">${FILTROS_CAM.map(([f, n]) => `<button class="${L.fil === f ? 'on' : ''}" data-fl="${esc(f)}"><i style="background-image:url(${foto});filter:${f || 'none'}"></i><span>${n}</span></button>`).join('')}</div>`;
+  } else if (p === 'efectos') {
+    P.innerHTML = `<div class="est-pt"><button class="on">Efectos</button></div><div class="est-car est-car-p">${EFECTOS.map(minEf).join('')}</div>`;
+  }
+}
+async function cambiarLook(cambio) {
+  const nuevo = { ...camLook, ...cambio };
+  if ((usaCara(nuevo) && !faceLm) || (nuevo.ef === 'borroso' && !segm)) { toast('Cargando…'); try { if (usaCara(nuevo)) await cargarVision('cara'); if (nuevo.ef === 'borroso') await cargarVision('fondo'); } catch (e) { return toast('Este equipo no pudo cargar esta opción.'); } }
+  Object.assign(camLook, nuevo); lazoCamara();
+}
+function grabarAhora() {
+  const tipo = ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+  const fuente = !lookActivo(camLook) ? camSt : new MediaStream([...$('#camC').captureStream(30).getVideoTracks(), ...camSt.getAudioTracks()]);
+  const partes = []; camRec = new MediaRecorder(fuente, tipo ? { mimeType: tipo, videoBitsPerSecond: 5e6 } : {});
+  camRec.ondataavailable = e => e.data.size && partes.push(e.data);
+  camRec.onstop = () => { const mt = (camRec.mimeType || 'video/webm').split(';')[0]; const f = new File(partes, 'yeetzo.' + (mt.includes('mp4') ? 'mp4' : 'webm'), { type: mt }); camRec = null; if (camVoz) { try { camVoz.stop(); } catch (e) {} camVoz = null; } clearInterval(camTimer); if (estSon && estSon.au) estSon.au.pause(); const subs = camSubs.slice(); crear.vel = est.vel; tomarArchivo(f, subs); };
+  camRec.start(500); camT0 = Date.now(); iniciarVoz(); pintarEstudio();
+  if (estSon && estSon.url) { estSon.au = estSon.au || new Audio(urlVer(estSon.url)); estSon.au.currentTime = estSon.desde || 0; estSon.au.play().catch(() => {}); }
+  const lim = est.dur || 60;
+  camTimer = setInterval(() => { const s = (Date.now() - camT0) / 1000, el = $('#estTiempo'), an = $('#estAnillo'); if (el) el.textContent = Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); if (an) an.style.setProperty('--p', Math.min(100, s / lim * 100) + '%'); if (s >= lim && camRec) camRec.stop(); }, 100);
+}
+function tomarFoto() {
+  const v = $('#camV'), usa = lookActivo(camLook), src = usa ? $('#camC') : v, W = usa ? src.width : v.videoWidth, H = usa ? src.height : v.videoHeight, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'); if (!usa && camFrente === 'user') { x.translate(W, 0); x.scale(-1, 1); } x.drawImage(src, 0, 0, W, H);
+  $('#camara').classList.add('flash'); setTimeout(() => $('#camara').classList.remove('flash'), 180);
+  c.toBlob(b => b && tomarArchivo(new File([b], 'yeetzo.jpg', { type: 'image/jpeg' })), 'image/jpeg', .92);
+}
+async function cuentaAtras(n) { const c = $('#estCuenta'); for (let i = n; i > 0; i--) { c.textContent = i; c.classList.add('on'); await new Promise(r => setTimeout(r, 1000)); } c.classList.remove('on'); }
+$('#estudio').addEventListener('input', e => { const s = e.target.dataset.sl; if (!s) return; const v = +e.target.value / 100; e.target.nextElementSibling.textContent = e.target.value; cambiarLook({ [s]: s === 'bel' ? v * 3 : v }); });
+$('#estudio').addEventListener('click', intenta(async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.em && !camRec) { const viejo = est.modo; est.modo = b.dataset.em; est.panel = ''; pintarEstudio(); if (est.modo === 'crear') apagarCamara(); else if (viejo === 'crear' || !camSt) prenderCamara(); return; }
+  if (b.dataset.ed !== undefined) { est.dur = +b.dataset.ed; return pintarEstudio(); }
+  if (b.dataset.ef) { await cambiarLook({ ef: b.dataset.ef }); $$('#estudio .est-ef').forEach(x => x.classList.toggle('on', x.dataset.ef === camLook.ef)); return; }
+  if (b.dataset.pt) { $('#estPanel').dataset.tab = b.dataset.pt; return pintarPanel(); }
+  if (b.dataset.lab !== undefined) { await cambiarLook({ lab: b.dataset.lab }); return pintarPanel(); }
+  if (b.dataset.som !== undefined) { await cambiarLook({ som: b.dataset.som }); return pintarPanel(); }
+  if (b.dataset.fl !== undefined) { await cambiarLook({ fil: b.dataset.fl }); return pintarPanel(); }
+  const h = b.dataset.eh;
+  if (h === 'girar') { if (camRec) return; camFrente = camFrente === 'user' ? 'environment' : 'user'; return prenderCamara(); }
+  if (h === 'reloj') { est.reloj = est.reloj === 0 ? 3 : est.reloj === 3 ? 10 : 0; toast(est.reloj ? `Temporizador: ${est.reloj} segundos` : 'Temporizador apagado'); return pintarEstudio(); }
+  if (h === 'vel') { est.vel = est.vel === 1 ? 2 : est.vel === 2 ? .5 : 1; toast(`Velocidad del video: ${est.vel}x`); return pintarEstudio(); }
+  if (h === 'mejorar' || h === 'filtros' || h === 'efectos') { est.panel = est.panel === h ? '' : h; return pintarEstudio(); }
+  if (h === 'compartir') { const l = location.origin + '/#u=' + YO.u; try { await navigator.clipboard.writeText(l); toast('Enlace de su perfil copiado para compartir su LIVE'); } catch (er) { toast(l); } return; }
+  const a = b.dataset.ea;
+  if (a === 'cerrar') { if (est.panel) { est.panel = ''; return pintarEstudio(); } return cerrarCam(); }
+  if (a === 'restablecer') { Object.assign(camLook, { bel: 0, ilu: 0, rub: 0, lab: '', som: '' }); lazoCamara(); return pintarPanel(); }
+  if (a === 'galeria') { const i = document.createElement('input'); i.type = 'file'; i.accept = 'video/*,image/*'; i.onchange = () => i.files[0] && tomarArchivo(i.files[0]); i.click(); return; }
+  if (a === 'sonido') { return elegirSonidoEstudio(); }
+  if (a === 'disparo') {
+    if (!camSt) return prenderCamara();
+    if (camRec) return camRec.stop();
+    if (est.reloj) await cuentaAtras(est.reloj);
+    return est.dur === 0 ? tomarFoto() : grabarAhora();
+  }
+  if (a === 'emitir') {
+    const titulo = (($('#estTitLive') || {}).value || est.titulo || '').trim(); const look = { ...camLook };
+    const r = await api('/api/live/iniciar', { titulo }); apagarCamara(); $('#camara').classList.remove('on'); entrarLive(r.id, r.video, look); return;
+  }
+  const c = b.dataset.ec;
+  if (c) { if (c === 'sonido') { cerrarCam(); go('crear'); setTimeout(() => { const s = $('#sonFile'); if (s) s.click(); }, 300); return; }
+    const i = $('#estArch'); crear.modo = c === 'historia' ? 'historia' : c === 'foto' ? 'foto' : 'post'; i.accept = c === 'foto' ? 'image/*' : c === 'historia' ? 'image/*,video/*' : 'video/*'; i.click(); }
+}));
+$('#estudio').addEventListener('change', e => { if (e.target.id === 'estTitLive') est.titulo = e.target.value; if (e.target.id === 'estArch' && e.target.files[0]) tomarArchivo(e.target.files[0]); });
+const elegirSonidoEstudio = intenta(async () => {
+  const r = await api('/api/sonidos'); let au = null;
+  abrir(`<h3>Agregar sonido</h3><input id="bsS" placeholder="Buscar sonido" aria-label="Buscar sonido"><div id="lsS" style="max-height:52vh;overflow:auto"></div>${estSon ? '<button class="btn ghost" style="width:100%;margin-top:10px" id="quitaSon">Quitar sonido</button>' : ''}`);
+  const pint = f => { $('#lsS').innerHTML = r.sonidos.filter(x => !f || x.nombre.toLowerCase().includes(f)).map(x => `<div class="urow"><span class="disc" style="animation:none;width:38px;height:38px"><i style="background:${colDe(x.id)}"></i></span><div class="grow"><b>${esc(x.nombre)}</b><div class="mini">${fmt(x.videos)} videos</div></div>${x.url ? `<button class="btn sm ghost" data-oir="${esc(x.id)}" aria-label="Escuchar">▶</button>` : ''}<button class="btn sm" data-usa="${esc(x.id)}">Usar</button></div>`).join('') || '<p class="mini" style="text-align:center">No hay sonidos todavía. Suba el suyo desde CREAR.</p>'; };
+  pint(''); $('#bsS').oninput = e => pint(e.target.value.trim().toLowerCase());
+  const q = $('#quitaSon'); if (q) q.onclick = () => { estSon = null; crear.son = null; crear.sonNombre = ''; cerrar(); pintarEstudio(); };
+  sh.onclick = e => { const o = e.target.closest('[data-oir]'), u = e.target.closest('[data-usa]'), S = id => r.sonidos.find(x => x.id === id);
+    if (o) { const s = S(o.dataset.oir); if (au) { au.pause(); if (au._id === s.id) { au = null; return; } } au = new Audio(urlVer(s.url)); au._id = s.id; au.currentTime = +s.desde || 0; au.play().catch(() => {}); }
+    if (u) { if (au) au.pause(); const s = S(u.dataset.usa); estSon = { ...s }; crear.son = s.id; crear.sonNombre = s.nombre; cerrar(); pintarEstudio(); } };
+});
+function cerrarCam() { cancelAnimationFrame(camLoop); clearInterval(estMiniT); if (camVoz) { try { camVoz.stop(); } catch (e) {} camVoz = null; } $('#camSub').textContent = ''; if (camRec) { camRec.onstop = null; camRec.stop(); camRec = null; } clearInterval(camTimer); if (estSon && estSon.au) estSon.au.pause(); apagarCamara(); $('#camara').classList.remove('on'); est.panel = ''; }
 
 /* ---------- Bandeja ---------- */
 let btabB = 'actividad', bfil = '';

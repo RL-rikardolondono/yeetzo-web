@@ -10,7 +10,7 @@
 <link rel="icon" href="icono-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilos.css?v=15">
+<link rel="stylesheet" href="estilos.css?v=16">
 </head>
 <body>
 <div id="espera"><div><img src="icono-192.png" width="84" height="84" alt="" style="border-radius:22px"><h2 style="font-family:Sora;margin:16px 0 4px">Yeetzo</h2><p class="mini">La tecnología del futuro es ahora</p><div class="giro"></div><p class="mini" id="esperaTxt">Preparando sus videos…</p></div></div>
@@ -63,13 +63,11 @@
 </nav>
 </div>
 
-<div id="camara"><video id="camV" playsinline muted autoplay></video><canvas id="camC" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none"></canvas>
-  <div class="efectos" id="camEf"></div><div class="camsub" id="camSub"></div>
-  <div class="camtop"><button class="ico" id="camX" aria-label="Cerrar" style="background:#0006">✕</button><span class="grow"></span><span class="pill" id="camT">0:00 / 1:00</span><button class="ico" id="camGirar" aria-label="Girar cámara" style="background:#0006">⟳</button></div>
-  <button class="grabar" id="camRec" aria-label="Grabar"></button></div>
+<div id="camara"><video id="camV" playsinline muted autoplay></video><canvas id="camC"></canvas>
+  <div class="camsub" id="camSub"></div><div class="estudio" id="estudio"></div></div>
 <div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div id="storyV" role="dialog" aria-label="Historia"></div>
 <div id="toast" role="status"></div>
-<script src="app.js?v=15"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>
