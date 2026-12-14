@@ -1185,7 +1185,7 @@ function revisarTiempo() {
     const m = $('#tmMas'); if (m) m.onclick = () => { guarda('zk_extra', hoyK()); cfgL.limite = Math.ceil(usado) + 15; guardaCfg(); d.remove(); };
     return;
   }
-  if (cfgL.dormir) { const [h, mi] = cfgL.dormir.split(':').map(Number), n = new Date(), t = n.getHours() * 60 + n.getMinutes(), ini = h * 60 + mi; if (t >= ini && t < ini + 1 && lee('zk_dormido') !== hoyK()) { guarda('zk_dormido', hoyK()); toast('<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg> Es su hora de dormir. Mañana sigue.'); } }
+  if (cfgL.dormir) { const [h, mi] = cfgL.dormir.split(':').map(Number), n = new Date(), t = n.getHours() * 60 + n.getMinutes(), ini = h * 60 + mi; if (t >= ini && t < ini + 1 && lee('zk_dormido') !== hoyK()) { guarda('zk_dormido', hoyK()); toast('Es su hora de dormir. Mañana sigue.'); } }
 }
 function tiempoPantalla() {
   const dias = [...Array(7)].map((_, i) => { const d = new Date(Date.now() - (6 - i) * 864e5), k = d.toLocaleDateString('en-CA'); return { k, n: Math.round((uso[k] || 0) / 60), l: 'DLMMJVS'[d.getDay()] }; });
