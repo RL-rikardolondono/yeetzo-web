@@ -225,3 +225,5 @@ form.row>.btn,form.row>button{flex:none}
 .btn-live{display:flex;align-items:center;gap:6px;background:#FF2E63;color:#fff;font-weight:800;font-size:14px;letter-spacing:.5px;padding:7px 12px;border-radius:10px}
 .btn-live i{width:8px;height:8px;border-radius:50%;background:#fff;animation:latido 1.4s infinite}
 @keyframes latido{50%{opacity:.3}}
+
+#lvAviso{font:700 19px/1.35 'Public Sans',system-ui,sans-serif;opacity:.9;max-width:320px}

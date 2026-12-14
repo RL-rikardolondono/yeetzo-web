@@ -477,7 +477,7 @@ let lvPoll = null, lvSala = null, lvActual = null, lvRivalSala = null;
 const verLives = intenta(async () => {
   const r = await api('/api/lives');
   extra(`${backBar('LIVE')}<button class="btn" style="width:100%;margin-bottom:12px" data-golive>● Iniciar mi LIVE</button>
-  ${r.lives.length ? `<div class="grid2">${r.lives.map(l => `<button class="pcard" data-live="${esc(l.id)}"><div class="im" style="background:linear-gradient(160deg,${colDe(l.id)});font:800 16px Sora;padding:10px;position:relative"><span class="tag ad" style="background:var(--hot);color:#fff;position:absolute;top:8px;left:8px">LIVE</span>${esc(l.titulo)}</div><div class="t">${uname(l.autor)}<div class="mini">👁 ${fmt(l.espectadores)}</div></div></button>`).join('')}</div>` : vacio('No hay nadie en LIVE ahora mismo.')}`);
+  ${r.lives.length ? `<div class="grid2">${r.lives.map(l => `<button class="pcard" data-live="${esc(l.id)}"><div class="im" style="background:radial-gradient(120% 90% at 50% 20%,#1B3A66,#040D1A 75%);font:800 16px Sora;padding:10px;position:relative"><span class="tag ad" style="background:var(--hot);color:#fff;position:absolute;top:8px;left:8px">LIVE</span>${esc(l.titulo)}</div><div class="t">${uname(l.autor)}<div class="mini">👁 ${fmt(l.espectadores)}</div></div></button>`).join('')}</div>` : vacio('No hay nadie en LIVE ahora mismo.')}`);
   $('#extra').onclick = e => { const l = e.target.closest('[data-live]'); if (l) entrarLive(l.dataset.live); if (e.target.closest('[data-golive]')) miLive(); };
 });
 function miLive() {
@@ -489,7 +489,7 @@ async function cargarLiveKit() { if (window.LivekitClient) return window.Livekit
 const entrarLive = intenta(async (id, videoPropio) => {
   const r = await api(`/api/live/${id}/entrar`, {}), l = r.live, mio = YO && l.autor.id === YO.id, vid = videoPropio || r.video;
   lvActual = id;
-  $('#live').innerHTML = `<div class="lv"><div class="scene" style="background:linear-gradient(160deg,${colDe(l.id)})"><div class="big" id="lvAviso">${vid ? 'Conectando…' : esc(l.titulo)}</div></div><video id="lvVideo" playsinline autoplay ${mio ? 'muted' : ''}></video><video id="lvRival" playsinline autoplay></video><div class="lvguests" id="lvGuests"></div>
+  $('#live').innerHTML = `<div class="lv"><div class="scene" style="background:radial-gradient(120% 80% at 50% 30%,#13284A,#040D1A 70%)"><div class="big" id="lvAviso">${vid ? 'Conectando…' : esc(l.titulo)}</div></div><video id="lvVideo" playsinline autoplay ${mio ? 'muted' : ''}></video><video id="lvRival" playsinline autoplay></video><div class="lvguests" id="lvGuests"></div>
   <div class="lvtop">${av(l.autor, 's')}<div class="grow"><b>${esc(l.autor.u)}</b><div class="mini" id="lvVis">👁 ${fmt(l.espectadores)}</div></div><span class="lvbadge">LIVE</span><button class="ico" data-lx aria-label="${mio ? 'Terminar' : 'Salir'}">✕</button></div>
   ${l.producto ? `<button class="prod" data-prod="${esc(l.producto.id)}" style="position:absolute;left:12px;top:70px;z-index:3">🛍 ${esc(l.producto.nombre)} · <b>${pesos(l.producto.precio)}</b></button>` : ''}
   <div id="lvBat"></div><div id="lvEnc"></div>
@@ -559,7 +559,7 @@ const entrarLive = intenta(async (id, videoPropio) => {
   }
   if (vid) {
     try { lvSala = await conectar(vid, mio); }
-    catch (e) { aviso(mio ? 'Permita la cámara y el micrófono para transmitir' : 'No se pudo conectar el video'); }
+    catch (e) { aviso(mio ? (window.isSecureContext && navigator.mediaDevices ? 'Permita la cámara y el micrófono para transmitir' : 'Abra Yeetzo en https://yeetzo.com para usar la cámara') : 'No se pudo conectar el video'); }
   } else if (mio) {
     try { const st = await navigator.mediaDevices.getUserMedia({ video: true, audio: false }); if (lvActual !== id) { st.getTracks().forEach(t => t.stop()); return; } $('#lvVideo').srcObject = st; $('#lvVideo')._st = st; $('#lvAviso').textContent = ''; toast('El video en vivo se activa al conectar el servicio de transmisión. El chat y los regalos ya funcionan.'); } catch (e) {}
   }
