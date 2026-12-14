@@ -485,7 +485,7 @@ function miLive() {
   abrir(`<h3>Iniciar LIVE</h3><input id="lvTit" placeholder="Título de su LIVE" maxlength="80" aria-label="Título"><p class="mini">Se avisará a sus seguidores. Necesita permitir la cámara y el micrófono.</p><button class="btn" style="width:100%" id="lvGo">Transmitir</button>`);
   $('#lvGo').onclick = intenta(async () => { const t = $('#lvTit').value.trim(); const r = await api('/api/live/iniciar', { titulo: t }); cerrar(); entrarLive(r.id, r.video); });
 }
-async function cargarLiveKit() { if (window.LivekitClient) return window.LivekitClient; await new Promise((ok, mal) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.umd.js'; s.onload = ok; s.onerror = mal; document.head.appendChild(s); }); return window.LivekitClient; }
+async function cargarLiveKit() { if (window.LivekitClient) return window.LivekitClient; await new Promise((ok, mal) => { const s = document.createElement('script'); s.src = 'lib/livekit-client.umd.js?v=2.26.3'; s.onload = ok; s.onerror = mal; document.head.appendChild(s); }); return window.LivekitClient; }
 const entrarLive = intenta(async (id, videoPropio) => {
   const r = await api(`/api/live/${id}/entrar`, {}), l = r.live, mio = YO && l.autor.id === YO.id, vid = videoPropio || r.video;
   lvActual = id;
