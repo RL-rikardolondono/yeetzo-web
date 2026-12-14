@@ -333,7 +333,7 @@ async function abrirRegalo(u, ctx, alEnviar) {
   const pint = () => {
     abrir(`<h3>Regalar a ${uname(u)}</h3><p class="mini" style="text-align:center">Saldo: <span class="coin"></span> <b>${(COINS ?? 0).toLocaleString('es-CO')}</b> SkyCoins (los mismos de SkyFanz)</p>
     <div class="gifts">${REG.map((g, i) => `<button class="gift ${i === sel ? 'on' : ''}" data-g="${i}"><b>${g[1]}</b>${g[2]}<div class="mini">${g[3]} SC</div></button>`).join('')}</div>
-    <p class="mini" style="text-align:center;margin:10px 0 0">${uname(u)} recibe ${REG[sel][3].toLocaleString('es-CO')} diamantes (${pesos(REG[sel][3] * VAL_DIAMANTE)})</p>
+    <p class="mini" style="text-align:center;margin:10px 0 0">${uname(u)} recibe ${REG[sel][3].toLocaleString('es-CO')} ${REG[sel][3] === 1 ? 'diamante' : 'diamantes'} (${pesos(REG[sel][3] * VAL_DIAMANTE)})</p>
     <div class="row" style="margin-top:14px"><button class="btn ghost" data-rec>Recargar</button><button class="btn grow" id="enviarRegalo">Enviar ${REG[sel][2]}</button></div>`);
     sh.onclick = intenta(async e => {
       const g = e.target.closest('[data-g]'); if (g) { sel = +g.dataset.g; return pint(); }
@@ -1080,7 +1080,7 @@ const billetera = intenta(async () => {
   const r = await api('/api/billetera'); COINS = r.coins;
   const R = Object.fromEntries(REG.map(g => [g[0], g]));
   abrir(`<h3>Billetera</h3><div class="card row"><span class="coin" style="width:34px;height:34px"></span><div class="grow"><b style="font-size:22px">${(r.coins ?? 0).toLocaleString('es-CO')}</b> SkyCoins<div class="mini">Saldo compartido con SkyFanz</div></div><button class="btn sm" data-rec>Recargar</button></div>
-  <div class="card row"><span style="font-size:30px">💎</span><div class="grow"><b style="font-size:22px">${(+r.diamantes).toLocaleString('es-CO')}</b> diamantes<div class="mini">Valen ${pesos((+r.diamantes) * (r.valorDiamante || VAL_DIAMANTE))} · 1 diamante = ${pesos(r.valorDiamante || VAL_DIAMANTE)}</div></div>${YO.teen ? '' : '<button class="btn sm ghost" data-ret>Cobrar</button>'}</div>
+  <div class="card row"><span style="font-size:30px">💎</span><div class="grow"><b style="font-size:22px">${(+r.diamantes).toLocaleString('es-CO')}</b> ${+r.diamantes === 1 ? 'diamante' : 'diamantes'}<div class="mini">Valen ${pesos((+r.diamantes) * (r.valorDiamante || VAL_DIAMANTE))} · 1 diamante = ${pesos(r.valorDiamante || VAL_DIAMANTE)}</div></div>${YO.teen ? '' : '<button class="btn sm ghost" data-ret>Cobrar</button>'}</div>
   <h3 style="text-align:left">Movimientos</h3>${r.historial.map(h => `<div class="urow"><span style="font-size:22px">${(R[h.regalo] || [])[1] || '🎁'}</span><div class="grow">${h.t === 'enviado' ? 'Regalo enviado' : 'Regalo recibido'}<div class="mini">${hace(h.creado)}</div></div><b>${h.t === 'enviado' ? '−' : '+'}${h.sc}</b></div>`).join('') || '<p class="mini">Sin movimientos.</p>'}`);
   sh.onclick = intenta(async e => { if (e.target.closest('[data-rec]')) recargar();
     if (e.target.closest('[data-ret]')) cobrar(); });
@@ -1363,7 +1363,7 @@ const verificacion = intenta(async () => {
 const retirosAdm = intenta(async () => {
   const r = await api('/api/admin/retiros');
   extra(`${backBar('Retiros por pagar')}<p class="mini" style="margin:0 0 12px">1 diamante = ${pesos(r.valorDiamante)}. Pague por fuera (transferencia o Nequi) y luego márquelo como pagado.</p>
-  ${r.retiros.map(x => `<div class="card"><div class="row"><div class="grow"><b>@${esc(x.u)}</b> · ${esc(x.nombre || '')}<div class="mini">${esc(x.correo || '')} · ${hace(x.creado)} · ${x.tipo === 'creador' ? 'Pago por vistas' : (+x.diamantes).toLocaleString('es-CO') + ' diamantes'}</div></div><b>${pesos(x.valor)}</b></div>
+  ${r.retiros.map(x => `<div class="card"><div class="row"><div class="grow"><b>@${esc(x.u)}</b> · ${esc(x.nombre || '')}<div class="mini">${esc(x.correo || '')} · ${hace(x.creado)} · ${x.tipo === 'creador' ? 'Pago por vistas' : (+x.diamantes).toLocaleString('es-CO') + (+x.diamantes === 1 ? ' diamante' : ' diamantes')}</div></div><b>${pesos(x.valor)}</b></div>
   ${x.estado === 'solicitado' ? `<div class="row" style="margin-top:10px"><button class="btn sm ghost" data-rr="${x.id}">Rechazar</button><button class="btn sm grow" data-rp="${x.id}">Marcar pagado</button></div>` : `<div class="mini" style="margin-top:6px">${x.estado === 'pagado' ? 'Pagado' : 'Rechazado'}</div>`}</div>`).join('') || '<p class="mini" style="text-align:center">No hay solicitudes.</p>'}`);
   $('#extra').onclick = intenta(async e => { const p = e.target.closest('[data-rp]'), q = e.target.closest('[data-rr]'); if (!p && !q) return;
     await api('/api/admin/retiros/' + (p || q).dataset[p ? 'rp' : 'rr'], { estado: p ? 'pagado' : 'rechazado' }); toast(p ? 'Marcado como pagado' : 'Rechazado; los diamantes vuelven a la persona'); retirosAdm(); });
