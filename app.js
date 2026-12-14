@@ -805,3 +805,16 @@ if ('serviceWorker' in navigator && !LOCAL) navigator.serviceWorker.register('sw
   contador(); revisarRegresoBold();
 })();
 }
+
+/* ---------- Ojito para ver la contraseña ---------- */
+(() => {
+  const ojo = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const tachado = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.9 10.9 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a10 10 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+  document.querySelectorAll('input[type=password]').forEach(i => {
+    const caja = document.createElement('div'); caja.className = 'clave-caja';
+    i.parentNode.insertBefore(caja, i); caja.appendChild(i);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'ojo'; b.setAttribute('aria-label', 'Ver contraseña'); b.innerHTML = ojo;
+    b.onclick = () => { const ver = i.type === 'password'; i.type = ver ? 'text' : 'password'; b.innerHTML = ver ? tachado : ojo; b.setAttribute('aria-label', ver ? 'Ocultar contraseña' : 'Ver contraseña'); i.focus(); };
+    caja.appendChild(b);
+  });
+})();

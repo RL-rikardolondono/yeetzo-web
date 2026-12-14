@@ -182,3 +182,4 @@ input.sw:checked{background:var(--az)}input.sw:checked::after{left:21px}
 #lvVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .vacio{text-align:center;padding:60px 20px;color:var(--soft)}
 input[type=radio]{width:auto;flex:0 0 auto;margin:0;accent-color:var(--az)}
+.clave-caja{position:relative}.clave-caja input{padding-right:48px}.ojo{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;background:none;color:var(--soft);display:grid;place-items:center;cursor:pointer;padding:0}.ojo svg{width:22px;height:22px}.ojo:hover{color:#fff}
