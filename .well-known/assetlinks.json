@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.skynetgenesis.yeetzo",
+    "sha256_cert_fingerprints": ["4D:88:2D:CD:2F:BC:6D:80:08:9D:B3:DB:77:5E:90:7C:75:09:B6:22:4F:D3:19:DE:C7:72:8D:6F:7E:DD:A1:76"]
+  }
+}]
