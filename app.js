@@ -342,7 +342,13 @@ async function abrirRegalo(u, ctx, alEnviar) {
     });
   }; pint();
 }
+/* App de Google Play (14 dic 2026): Google exige su propio cobro para compras digitales; mientras se conecta,
+   en la app de Play no se ofrecen compras (recargas, promociones, sello, pago de prueba). En la web sigue Bold. */
+const PLAY = (() => { try { const q = new URLSearchParams(location.search).get('app') === 'play' || document.referrer.startsWith('android-app://'); if (q) sessionStorage.setItem('yz_play', '1'); return q || sessionStorage.getItem('yz_play') === '1'; } catch (e) { return false; } })();
+if (PLAY) document.documentElement.classList.add('play');
+const NO_PLAY = 'Esta opción no está disponible en esta versión de la app.';
 async function recargar() {
+  if (PLAY) return toast(NO_PLAY);
   if (necesitaCuenta()) return;
   if (YO.teen) return toast('Las compras son para mayores de 18 años.');
   const r = await api('/api/billetera').catch(e => (toast(e.message), null)); if (!r) return;
@@ -351,6 +357,7 @@ async function recargar() {
   sh.onclick = intenta(async e => { const b = e.target.closest('[data-r]'); if (!b) return; const p = await api('/api/recarga', { paquete: b.dataset.r }); pagarBold(p); });
 }
 function pagarBold(p) {
+  if (PLAY) return toast(NO_PLAY);
   guarda('zk_ped', p.id);
   abrir(`<h3>Pagar con Bold</h3><p style="text-align:center">Valor: <b>${pesos(p.firma.amount)}</b></p><p class="mini" style="text-align:center">${esc(p.firma.description)}</p><div class="giro" id="bGiro"></div>`);
   const s = document.createElement('script'); s.src = 'https://checkout.bold.co/library/boldPaymentButton.js';

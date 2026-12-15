@@ -1,7 +1,8 @@
 {
   "name": "Yeetzo",
   "short_name": "Yeetzo",
-  "description": "Videos cortos, LIVE y tienda. De SkyNet Genesis.",
+  "description": "Videos cortos, LIVE y regalos. De SkyNet Genesis.",
+  "id": "/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

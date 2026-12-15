@@ -387,3 +387,6 @@ form.row>.btn,form.row>button{flex:none}
 .lvbar .btn{padding:0 12px;min-width:44px;height:44px;display:flex;align-items:center;justify-content:center}
 .lvbar .btn svg{width:22px;height:22px}
 .lvtop{padding-top:calc(12px + env(safe-area-inset-top))}
+
+/* App de Google Play: sin compras dentro de la app */
+.play [data-rec],.play [data-prueba],.play [data-o="promo"],.play [data-verif],.play #pPagar{display:none!important}
