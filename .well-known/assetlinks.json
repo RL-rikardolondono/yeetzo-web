@@ -3,6 +3,6 @@
   "target": {
     "namespace": "android_app",
     "package_name": "com.skynetgenesis.yeetzo",
-    "sha256_cert_fingerprints": ["4D:88:2D:CD:2F:BC:6D:80:08:9D:B3:DB:77:5E:90:7C:75:09:B6:22:4F:D3:19:DE:C7:72:8D:6F:7E:DD:A1:76"]
+    "sha256_cert_fingerprints": ["6A:77:9B:B0:7B:43:1C:CC:1E:2D:B6:7F:D2:B2:07:D2:37:B2:D8:4D:DA:27:3E:4E:D9:5D:31:CC:D4:17:D4:59", "4D:88:2D:CD:2F:BC:6D:80:08:9D:B3:DB:77:5E:90:7C:75:09:B6:22:4F:D3:19:DE:C7:72:8D:6F:7E:DD:A1:76"]
   }
 }]
