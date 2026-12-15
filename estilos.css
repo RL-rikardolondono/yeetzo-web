@@ -390,3 +390,7 @@ form.row>.btn,form.row>button{flex:none}
 
 /* App de Google Play: sin compras dentro de la app */
 .play [data-rec],.play [data-prueba],.play [data-o="promo"],.play [data-verif],.play #pPagar{display:none!important}
+
+/* v35: miniaturas limpias (el texto solo si no hay imagen) */
+.tile img~span.t,.tile video~span.t{display:none}
+.tile small{z-index:1;text-shadow:0 1px 4px #000}
