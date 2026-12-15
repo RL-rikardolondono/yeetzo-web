@@ -140,10 +140,13 @@ async function cargarFeed(mas) {
     nuevos.forEach(v => vistos.push(v.id)); fin = !nuevos.length || filtro !== 'parati';
   } finally { cargando = false; }
 }
+// Enlace compartido #v=<id>: ese video va primero aunque el inicio vuelva a pintar el feed (v34)
+let vPend = /^#v=/.test(location.hash) ? location.hash.slice(3) : null; if (vPend) setTimeout(() => { vPend = null; }, 20000);
 async function renderFeed() {
   const f = $('#feed');
   if ((filtro !== 'parati') && !YO) { f.innerHTML = vacio('Entre con su cuenta para ver a quienes sigue.<br><br><button class="btn" data-entrar>Entrar</button>'); return; }
   try { await cargarFeed(false); } catch (e) { f.innerHTML = vacio(esc(e.message) + '<br><br><button class="btn" data-ir="parati">Reintentar</button>'); return; }
+  if (vPend && filtro === 'parati') { const i = lista.findIndex(x => x.id === vPend); if (i > 0) lista.unshift(lista.splice(i, 1)[0]); else if (i < 0) { try { lista.unshift((await api('/api/videos/' + vPend)).video); } catch (e) { vPend = null; } } }
   f.innerHTML = (filtro === 'amigos' ? '<div id="histFila"></div>' : '') + (lista.length ? lista.map(clipHTML).join('') :
     vacio(filtro === 'parati' ? 'Todavía no hay videos. ¡Sea el primero en publicar!<br><br><button class="btn" data-crear>Publicar un video</button>' : 'Aquí aparecerán los videos de quienes sigue.<br><br><button class="btn" data-ir="parati">Ver «Para ti»</button>'));
   if (filtro === 'amigos') pintarHistorias();
