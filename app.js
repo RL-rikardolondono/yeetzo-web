@@ -1507,7 +1507,7 @@ async function escanearQr() {
 }
 /* ---------- Arranque: despierta el servidor y abre ---------- */
 (async () => {
-  const msgs = ['Preparando sus videos…', 'Encendiendo los reflectores…', 'Casi listo…'];
+  const msgs = ['Preparando su universo…', 'Encendiendo los reflectores…', 'Casi listo…'];
   let i = 0; const tm = setInterval(() => { $('#esperaTxt').textContent = msgs[++i % msgs.length]; }, 4000);
   let vivo = false;
   for (let n = 0; n < 25 && !vivo; n++) { try { const r = await fetch(API + '/health', { signal: AbortSignal.timeout(4000) }); vivo = r.ok; } catch (e) {} if (!vivo) await new Promise(r => setTimeout(r, 1500)); }
