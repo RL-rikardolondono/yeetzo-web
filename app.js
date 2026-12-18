@@ -188,7 +188,26 @@ function clipHTML(v) {
    ${s || v.tipo === 'video' ? `<button data-sonido="${esc(s ? v.sonido : 'v:' + v.id)}" aria-label="Sonido"><span class="disc"><i style="background:${s ? s[1] : colDe(v.id)}"></i></span></button>` : ''}
   </div><div class="prog"><i></i></div></article>`;
 }
-let io, actual = null, sonido = false;
+let io, actual = null, sonido = lee('zk_sonido') !== '0';
+// Sonido encendido de fábrica, como TikTok. Si el teléfono no deja sonar antes del primer toque, suena en silencio y el primer toque lo enciende.
+let esperaToque = false, toqueSonido = 0;
+const ponMudos = () => $$('[data-a="sonar"]').forEach(x => x.hidden = sonido);
+function reproducir(c) {
+  const vd = c.querySelector('video'), pa = c.querySelector('audio.pista');
+  if (vd) { vd.muted = !sonido || !!pa; vd.playbackRate = cfgL.vel; }
+  if (pa) { pa.muted = !sonido; pa.currentTime = +pa.dataset.desde || 0; }
+  const quien = pa || vd; if (!quien) return;
+  const p = quien.play(); if (pa && vd) vd.play().catch(() => {});
+  if (p && p.catch) p.catch(err => {
+    if (!sonido || !err || err.name !== 'NotAllowedError') return;
+    // el teléfono bloqueó el sonido sin un toque: seguimos en silencio y esperamos el primer toque
+    quien.muted = true; quien.play().catch(() => {});
+    if (!esperaToque) { esperaToque = true; sonido = false; ponMudos();
+      const activar = ev => { document.removeEventListener('pointerdown', activar, true); esperaToque = false; if (ev && ev.target && ev.target.closest && ev.target.closest('[data-a="sonar"]')) return; sonido = true; ponMudos(); toqueSonido = Date.now();
+        if (actual) { const v2 = actual.querySelector('video'), p2 = actual.querySelector('audio.pista'); if (p2) { p2.muted = false; p2.play().catch(() => {}); } else if (v2) { v2.muted = false; v2.play().catch(() => {}); } } };
+      document.addEventListener('pointerdown', activar, true); }
+  });
+}
 // Aviso cuando el video no trae audio (p. ej. videos de archivo sin pista)
 const avisarMudo = c => setTimeout(() => { const vd = c && c.querySelector('video'); if (!sonido || !vd || c.querySelector('audio.pista') || actual !== c || vd.paused) return;
   if (vd.webkitAudioDecodedByteCount === 0 || vd.mozHasAudio === false) toast('Este video no tiene sonido'); }, 1500);
@@ -197,7 +216,7 @@ function observar() {
   io = new IntersectionObserver(es => es.forEach(e => {
     const c = e.target, vd = c.querySelector('video');
     const pa = c.querySelector('audio.pista');
-    if (e.isIntersecting) { actual = c; c._t0 = performance.now(); avisarMudo(c); if (vd) { vd.muted = !sonido || !!pa; vd.playbackRate = cfgL.vel; vd.play().catch(() => {}); } if (pa) { pa.muted = !sonido; pa.currentTime = +pa.dataset.desde || 0; pa.play().catch(() => {}); } api('/api/videos/' + c.dataset.id + '/vista', {}).catch(() => {});
+    if (e.isIntersecting) { actual = c; c._t0 = performance.now(); avisarMudo(c); reproducir(c); api('/api/videos/' + c.dataset.id + '/vista', {}).catch(() => {});
       if (c === $$('#feed .clip').slice(-3)[0] && filtro === 'parati' && !fin) cargarFeed(true).then(agregarNuevos).catch(() => {}); }
     else { if (vd) vd.pause(); if (pa) pa.pause(); if (actual === c) actual = null; }
   }), { threshold: .6 });
@@ -230,11 +249,12 @@ $('#feed').addEventListener('click', e => {
     if (e.target.closest('a,[data-perfil],[data-sonido],[data-prod]')) return;
     const now = Date.now();
     if (clip._last && now - clip._last < 300) { clearTimeout(clip._tm); like(id, true); const r = clip.getBoundingClientRect(), p = document.createElement('span'); p.className = 'pop'; p.textContent = '❤'; p.style.left = (e.clientX - r.left - 45) + 'px'; p.style.top = (e.clientY - r.top - 60) + 'px'; clip.appendChild(p); setTimeout(() => p.remove(), 800); }
+    else if (Date.now() - toqueSonido < 700) { /* ese toque solo encendió el sonido */ }
     else clip._tm = setTimeout(() => { const vd = clip.querySelector('video'), pa = clip.querySelector('audio.pista'); if (vd) { vd.paused ? vd.play() : vd.pause(); if (pa) vd.paused ? pa.pause() : pa.play().catch(() => {}); clip.classList.toggle('paused', vd.paused); } }, 300);
     clip._last = now; return;
   }
   const a = b.dataset.a;
-  if (a === 'sonar') { sonido = !sonido; avisarMudo(clip); $$('#feed video, #feed audio').forEach(x => x.muted = true); const vd = clip.querySelector('video'), pa = clip.querySelector('audio.pista'); if (pa) { pa.muted = !sonido; pa.play().catch(() => {}); } else if (vd) vd.muted = !sonido; $$('[data-a="sonar"]').forEach(x => x.hidden = sonido); }
+  if (a === 'sonar') { sonido = !sonido; guarda('zk_sonido', sonido ? '1' : '0'); esperaToque = false; avisarMudo(clip); $$('#feed video, #feed audio').forEach(x => x.muted = true); const vd = clip.querySelector('video'), pa = clip.querySelector('audio.pista'); if (pa) { pa.muted = !sonido; pa.play().catch(() => {}); } else if (vd) vd.muted = !sonido; $$('[data-a="sonar"]').forEach(x => x.hidden = sonido); }
   if (a === 'like') like(id);
   if (a === 'save') guardarEn(v);
   if (a === 'seguir') { if (v.mio) return go('perfil'); if (!v.yoSigo) seguir(v.autor.id).then(s => { if (s != null) lista.filter(x => x.autor.id === v.autor.id).forEach(x => reemplazar({ ...x, yoSigo: s })); }); else verPerfil(v.autor.id); }
