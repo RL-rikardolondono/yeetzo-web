@@ -19,7 +19,7 @@ const guardaCfg = () => guarda('zk_cfg', JSON.stringify(cfgL));
 async function api(ruta, cuerpo, metodo) {
   const r = await fetch(API + ruta, { method: metodo || (cuerpo !== undefined ? 'POST' : 'GET'), headers: { 'content-type': 'application/json', ...(TOK ? { authorization: 'Bearer ' + TOK } : {}) }, body: cuerpo !== undefined ? JSON.stringify(cuerpo) : undefined });
   const j = await r.json().catch(() => ({}));
-  if (r.status === 401 && TOK && !/^\/api\/entrar/.test(ruta)) { TOK = null; guarda('zk_tok', null); YO = null; pedirEntrada(); }
+  if (r.status === 401 && TOK && !/^\/api\/entrar/.test(ruta)) { const pa = lee('zk_tok_padre'); guarda('zk_tok_padre', null); if (pa && pa !== TOK) { TOK = pa; guarda('zk_tok', TOK); location.reload(); } else { TOK = null; guarda('zk_tok', null); YO = null; pedirEntrada(); } }
   if (!r.ok) { const e = new Error(j.error || 'No pudimos completar la acción.'); e.status = r.status; e.datos = j; throw e; }
   return j;
 }
@@ -86,16 +86,25 @@ $('#fCrear').onsubmit = async e => {
   e.preventDefault(); eMsg('');
   try {
     const r = await api('/api/cuenta/codigo', { correo: $('#cCorreo').value.trim() });
-    if (modoCuenta === 'crear' && r.tieneYeetzo) { modoCuenta = 'recuperar'; }
-    if (modoCuenta === 'recuperar' && !r.tieneYeetzo) modoCuenta = 'crear';
-    const unir = modoCuenta === 'crear' && r.enSkyfanz;
-    $('#cDatos').style.display = modoCuenta === 'crear' && !r.enSkyfanz ? '' : 'none';
-    $('#cAviso').textContent = modoCuenta === 'recuperar' ? 'Su correo ya tiene cuenta de Yeetzo. Escriba el código y su contraseña nueva.' : unir ? 'Ese correo ya tiene cuenta en SkyFanz: conservará su perfil y sus SkyCoins. Solo cree su contraseña de Yeetzo.' : '';
-    $('#cClaveL').textContent = modoCuenta === 'recuperar' ? 'Contraseña nueva de Yeetzo (mínimo 8 caracteres)' : 'Cree su contraseña de Yeetzo (mínimo 8 caracteres)';
-    $('#cListo').textContent = modoCuenta === 'recuperar' ? 'Guardar contraseña nueva' : 'Crear mi cuenta';
+    $('#cAviso').textContent = ''; $('#cResto').style.display = 'none'; $('#cVer').style.display = ''; $('#cCodigo').value = '';
     $('#cPaso2').style.display = ''; $('#cEnviar').style.display = 'none';
     eMsg(r.enviado === false ? 'No pudimos enviar el correo. Intente de nuevo en un momento.' : 'Le enviamos un código al correo. Revise también la carpeta de spam.', r.enviado !== false);
     if (r.codigo) $('#cCodigo').value = r.codigo; // solo en pruebas locales
+  } catch (er) { eMsg(er.message); }
+};
+// Con el código ya confirmado, el servidor dice si el correo tiene cuenta (así nadie puede averiguar correos ajenos)
+$('#cVer').onclick = async () => {
+  eMsg(''); const codigo = $('#cCodigo').value.trim(); if (!/^\d{6}$/.test(codigo)) { eMsg('Escriba los 6 números del código.'); $('#cCodigo').focus(); return; }
+  try {
+    const r = await api('/api/cuenta/estado', { correo: $('#cCorreo').value.trim(), codigo });
+    if (modoCuenta === 'crear' && r.tieneYeetzo) modoCuenta = 'recuperar';
+    if (modoCuenta === 'recuperar' && !r.tieneYeetzo) modoCuenta = 'crear';
+    const unir = modoCuenta === 'crear' && r.enSkyfanz;
+    $('#cDatos').style.display = modoCuenta === 'crear' && !r.enSkyfanz ? '' : 'none';
+    $('#cAviso').textContent = modoCuenta === 'recuperar' ? 'Su correo ya tiene cuenta de Yeetzo. Escriba su contraseña nueva.' : unir ? 'Ese correo ya tiene cuenta en SkyFanz: conservará su perfil y sus SkyCoins. Solo cree su contraseña de Yeetzo.' : '';
+    $('#cClaveL').textContent = modoCuenta === 'recuperar' ? 'Contraseña nueva de Yeetzo (mínimo 8 caracteres)' : 'Cree su contraseña de Yeetzo (mínimo 8 caracteres)';
+    $('#cListo').textContent = modoCuenta === 'recuperar' ? 'Guardar contraseña nueva' : 'Crear mi cuenta';
+    $('#cResto').style.display = ''; $('#cVer').style.display = 'none'; eMsg('');
   } catch (er) { eMsg(er.message); }
 };
 $('#cListo').onclick = async () => {
@@ -160,7 +169,7 @@ function clipHTML(v) {
   ${v.audio_sonido && v.sonidoInfo && v.sonidoInfo.url ? `<audio class="pista" src="${esc(urlVer(v.sonidoInfo.url))}" loop preload="none" data-desde="${+v.sonidoInfo.desde || 0}"></audio>` : ''}
   ${v.subs && v.subs.length ? '<div class="subt" aria-live="off"></div>' : ''}
   ${v.overlay ? `<div class="overlay">${esc(v.overlay)}</div>` : ''}
-  <button class="pill" data-a="sonar" style="position:absolute;top:100px;left:14px;z-index:3"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6M16 9l6 6"/></svg> Sonido</button>
+  <button class="mudo" data-a="sonar" aria-label="Activar sonido" ${sonido ? 'hidden' : ''}><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6M16 9l6 6"/></svg></button>
   ${cfgL.vel !== 1 ? `<span class="pill speed">${cfgL.vel}x</span>` : ''}
   <div class="meta">
    ${v.promo ? '<span class="tag patro">Patrocinado</span>' : ''}${v.yoRepost ? '<div class="mini" style="color:#fff">↻ Usted lo reposteó</div>' : ''}${v.duo_de ? '<span class="tag lista">Dúo</span>' : ''}${v.union_de ? '<span class="tag lista">Unido</span>' : ''}
@@ -225,7 +234,7 @@ $('#feed').addEventListener('click', e => {
     clip._last = now; return;
   }
   const a = b.dataset.a;
-  if (a === 'sonar') { sonido = !sonido; avisarMudo(clip); $$('#feed video, #feed audio').forEach(x => x.muted = true); const vd = clip.querySelector('video'), pa = clip.querySelector('audio.pista'); if (pa) { pa.muted = !sonido; pa.play().catch(() => {}); } else if (vd) vd.muted = !sonido; $$('[data-a="sonar"]').forEach(x => x.innerHTML = sonido ? '<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg> Sonido' : '<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6M16 9l6 6"/></svg> Sonido'); }
+  if (a === 'sonar') { sonido = !sonido; avisarMudo(clip); $$('#feed video, #feed audio').forEach(x => x.muted = true); const vd = clip.querySelector('video'), pa = clip.querySelector('audio.pista'); if (pa) { pa.muted = !sonido; pa.play().catch(() => {}); } else if (vd) vd.muted = !sonido; $$('[data-a="sonar"]').forEach(x => x.hidden = sonido); }
   if (a === 'like') like(id);
   if (a === 'save') guardarEn(v);
   if (a === 'seguir') { if (v.mio) return go('perfil'); if (!v.yoSigo) seguir(v.autor.id).then(s => { if (s != null) lista.filter(x => x.autor.id === v.autor.id).forEach(x => reemplazar({ ...x, yoSigo: s })); }); else verPerfil(v.autor.id); }
@@ -1257,12 +1266,13 @@ function tiempoPantalla() {
 const controlFamiliar = intenta(async () => {
   const r = await api('/api/familia');
   extra(`${backBar('Control familiar')}<div class="card"><p style="margin-top:0">Un adulto de confianza puede supervisar la cuenta de un adolescente: tiempo diario, modo restringido, quién le escribe y quién comenta.</p></div>
-  <h3>Soy el adolescente</h3>${r.padres.length ? r.padres.map(u => `<div class="urow">${av(u, 's')}<b class="grow">${uname(u)} supervisa su cuenta</b><button class="btn sm ghost" data-fq="${esc(u.id)}">Quitar</button></div>`).join('') : '<button class="opt" data-fcod><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></svg> Generar código para mi supervisor</button>'}
+  <h3>Soy el adolescente</h3>${r.padres.length ? r.padres.map(u => `<div class="urow">${av(u, 's')}<b class="grow">${uname(u)} supervisa su cuenta</b>${YO.teen ? '' : `<button class="btn sm ghost" data-fq="${esc(u.id)}">Quitar</button>`}</div>`).join('') : '<button class="opt" data-fcod><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></svg> Generar código para mi supervisor</button>'}
   ${YO.teen ? '' : `<h3>Soy el adulto</h3><form id="fVin" class="row"><input id="tVin" inputmode="numeric" maxlength="6" placeholder="Código de 6 números" aria-label="Código"><button class="btn">Vincular</button></form>
   ${r.hijos.map(h => `<div class="card"><div class="row">${av(h, 's')}<b class="grow">${uname(h)}</b><button class="btn sm ghost" data-fq="${esc(h.id)}">Desvincular</button></div>
    <label class="toggle"><span class="grow">Tiempo diario</span><select data-fa="${esc(h.id)}" data-k="tiempo" style="width:auto">${[[0, 'Sin límite'], [40, '40 min'], [60, '1 hora'], [90, '1 h 30'], [120, '2 horas']].map(([v, n]) => `<option value="${v}" ${(h.familia.tiempo || 0) === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
    <label class="toggle"><span class="grow">Modo restringido</span><input type="checkbox" class="sw" data-fa="${esc(h.id)}" data-k="restringido" ${h.familia.restringido ? 'checked' : ''}></label>
    <label class="toggle"><span class="grow">Cuenta privada</span><input type="checkbox" class="sw" data-fa="${esc(h.id)}" data-k="privada" ${h.familia.privada || h.privada ? 'checked' : ''}></label>
+   <label class="toggle"><span class="grow">No permitir vincular otros dispositivos</span><input type="checkbox" class="sw" data-fa="${esc(h.id)}" data-k="sinVincular" ${h.familia.sinVincular ? 'checked' : ''}></label>
    <label class="toggle"><span class="grow">Quién le escribe</span><select data-fa="${esc(h.id)}" data-k="mensajes" style="width:auto">${[['todos', 'Todos'], ['seguidos', 'Quienes sigue'], ['nadie', 'Nadie']].map(([v, n]) => `<option value="${v}" ${(h.familia.mensajes || 'seguidos') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
    <label class="toggle"><span class="grow">Quién le comenta</span><select data-fa="${esc(h.id)}" data-k="comentarios" style="width:auto">${[['todos', 'Todos'], ['amigos', 'Amigos'], ['nadie', 'Nadie']].map(([v, n]) => `<option value="${v}" ${(h.familia.comentarios || 'amigos') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>`).join('')}`}`);
   const f = $('#fVin'); if (f) f.onsubmit = intenta(async e => { e.preventDefault(); await api('/api/familia/vincular', { codigo: $('#tVin').value.trim() }); toast('Cuenta vinculada'); controlFamiliar(); });
@@ -1271,7 +1281,7 @@ const controlFamiliar = intenta(async () => {
     const q = e.target.closest('[data-fq]'); if (q) { await api(`/api/familia/${q.dataset.fq}/quitar`, {}); toast('Vínculo quitado'); controlFamiliar(); }
   });
   $('#extra').onchange = intenta(async e => { const h = e.target.dataset.fa; if (!h) return; const caja = e.target.closest('.card'), v = k => { const x = caja.querySelector(`[data-k="${k}"]`); return x.type === 'checkbox' ? x.checked : x.value; };
-    await api(`/api/familia/${h}/ajustes`, { tiempo: +v('tiempo'), restringido: v('restringido'), privada: v('privada'), mensajes: v('mensajes'), comentarios: v('comentarios') }); toast('Guardado'); });
+    await api(`/api/familia/${h}/ajustes`, { tiempo: +v('tiempo'), restringido: v('restringido'), privada: v('privada'), sinVincular: v('sinVincular'), mensajes: v('mensajes'), comentarios: v('comentarios') }); toast('Guardado'); });
 });
 const TEMAS_AD = ['Moda', 'Belleza', 'Comida', 'Deportes', 'Tecnología', 'Música', 'Viajes', 'Educación', 'Salud', 'Negocios', 'Humor', 'Mascotas', 'Hogar', 'Autos', 'Juegos'];
 function prefAnuncios() {
@@ -1408,7 +1418,9 @@ const cuentasAdm = intenta(async () => {
     ${YO.super ? `<h3 style="margin-top:22px">Crear cuenta</h3><input id="caNom" placeholder="Nombre (ej. Firmes por la Patria)" maxlength="50"><input id="caU" placeholder="Usuario (ej. firmesporlapatria)" maxlength="24" style="margin-top:8px"><textarea id="caBio" placeholder="Descripción corta" maxlength="80" style="margin-top:8px"></textarea><button class="btn" id="caOk" style="width:100%;margin-top:10px">Crear cuenta</button>` : ''}`);
   $('#extra').onclick = intenta(async e => {
     const b = e.target.closest('[data-usar]');
-    if (b) { const t = await api('/api/admin/cuentas/' + b.dataset.usar + '/entrar', {}); TOK = t.token; guarda('zk_tok', TOK); location.reload(); return; }
+    if (b) {
+      if (b.dataset.usar === r.principal?.id) { const p = lee('zk_tok_padre'); if (p) { TOK = p; guarda('zk_tok', TOK); guarda('zk_tok_padre', null); location.reload(); } else { toast('Entre de nuevo con su cuenta principal.'); } return; }
+      const t = await api('/api/admin/cuentas/' + b.dataset.usar + '/entrar', {}); if (YO.super) guarda('zk_tok_padre', TOK); TOK = t.token; guarda('zk_tok', TOK); location.reload(); return; }
     if (e.target.closest('#caOk')) { await api('/api/admin/cuentas', { nombre: $('#caNom').value, u: $('#caU').value, bio: $('#caBio').value }); toast('Cuenta creada'); cuentasAdm(); }
   });
 });
@@ -1445,7 +1457,7 @@ async function qrIniciar() {
 }
 async function confirmarVinculo(id) {
   try { const r = await api('/api/qr/' + id);
-    abrir(`<h3>Vincular dispositivo</h3><p style="text-align:center">¿Abrir su cuenta en <b>${esc(r.disp)}</b>?</p><p class="mini" style="text-align:center">Hágalo solo si usted está frente a ese computador. Puede cerrarlo cuando quiera en Dispositivos vinculados.</p><button class="btn" id="vinSi" style="width:100%;margin-top:12px">Vincular</button><button class="btn ghost" id="vinNo" style="width:100%;margin-top:8px">Cancelar</button>`);
+    abrir(`<h3>Vincular dispositivo</h3><p style="text-align:center">¿Abrir la cuenta <b>@${esc(r.cuenta ? r.cuenta.u : YO.u)}</b> en <b>${esc(r.disp)}</b>?</p><p class="mini" style="text-align:center">Código pedido ${hace(r.creado)}. Si usted no lo pidió en este momento, toque «No».</p><p class="mini" style="text-align:center">Hágalo solo si usted está frente a ese computador. Puede cerrarlo cuando quiera en Dispositivos vinculados.</p><button class="btn" id="vinSi" style="width:100%;margin-top:12px">Vincular</button><button class="btn ghost" id="vinNo" style="width:100%;margin-top:8px">Cancelar</button>`);
     $('#vinNo').onclick = cerrar;
     $('#vinSi').onclick = intenta(async () => { await api('/api/qr/' + id + '/aprobar', {}); cerrar(); toast('Listo: ' + r.disp + ' quedó vinculado'); });
   } catch (e) { toast(e.message); }

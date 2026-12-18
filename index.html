@@ -6,11 +6,12 @@
 <title>Yeetzo</title>
 <meta name="description" content="Yeetzo: videos cortos y LIVE.">
 <meta name="theme-color" content="#040D1A">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https: http://127.0.0.1:*; media-src 'self' data: blob: https: http://127.0.0.1:*; connect-src 'self' https: wss: http://127.0.0.1:* http://localhost:*; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self' https://checkout.bold.co">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icono-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilos.css?v=36">
+<link rel="stylesheet" href="estilos.css?v=37">
 </head>
 <body>
 <div id="espera"><div><img src="icono-192.png" width="84" height="84" alt="" style="border-radius:22px"><h2 style="font-family:Sora;margin:16px 0 4px">Yeetzo</h2><p class="mini">La tecnología del futuro es ahora</p><div class="giro"></div><p class="mini" id="esperaTxt">Preparando sus videos…</p></div></div>
@@ -28,10 +29,11 @@
     <div id="cPaso2" style="display:none">
       <p class="mini" id="cAviso"></p>
       <label>Código que llegó al correo</label><input id="cCodigo" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
-      <div id="cDatos"><label>Nombre</label><input id="cNombre" maxlength="50"><label>Usuario</label><input id="cU" maxlength="20" placeholder="letras, números, punto o _">
+      <button type="button" class="btn" style="width:100%;margin-top:16px" id="cVer">Continuar</button>
+      <div id="cResto" style="display:none"><div id="cDatos"><label>Nombre</label><input id="cNombre" maxlength="50"><label>Usuario</label><input id="cU" maxlength="20" placeholder="letras, números, punto o _">
       <label>Fecha de nacimiento</label><input id="cNac" type="date"><label>Ciudad</label><input id="cCiudad" maxlength="40"></div>
       <label id="cClaveL">Cree su contraseña de Yeetzo (mínimo 8 caracteres)</label><input id="cClave" type="password" minlength="8" autocomplete="new-password">
-      <button type="button" class="btn" style="width:100%;margin-top:16px" id="cListo">Crear mi cuenta</button></div>
+      <button type="button" class="btn" style="width:100%;margin-top:16px" id="cListo">Crear mi cuenta</button></div></div>
     <p class="mini">Desde los 13 años. Al crear la cuenta acepta los <a href="terminos.html" style="color:var(--cl)">términos</a> y la <a href="privacidad.html" style="color:var(--cl)">política de privacidad</a>.</p></form>
   <div id="fQr" style="display:none;text-align:center">
     <div id="qrCaja" class="qr-caja"></div>
@@ -72,6 +74,6 @@
 <div id="storyV" role="dialog" aria-label="Historia"></div>
 <div id="toast" role="status"></div>
 <script src="lib/qrcode.js"></script>
-<script src="app.js?v=36"></script>
+<script src="app.js?v=37"></script>
 </body>
 </html>
