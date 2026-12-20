@@ -399,3 +399,17 @@ form.row>.btn,form.row>button{flex:none}
 .mudo{position:absolute;top:calc(64px + env(safe-area-inset-top));left:12px;z-index:3;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#0006;border:0;color:#fff;backdrop-filter:blur(6px)}
 .mudo .li{width:18px;height:18px}
 .mudo[hidden]{display:none}
+
+/* ===== Fondo claro (19 dic 2026): lo escoge el usuario en Configuración › Pantalla. Los videos siguen sobre negro. ===== */
+html.claro{--bg:#F5F8FC;--sur:#FFFFFF;--sur2:#EEF3F9;--glass:rgba(4,13,26,.05);--line:rgba(11,80,139,.18);--ink:#0B1B2E;--soft:#55677A;--cl:#0B508B;color-scheme:light}
+html.claro body{background:#F5F8FC}
+html.claro .view{background:var(--bg);color:var(--ink)}
+html.claro #feed,html.claro #feed .view,html.claro .view#vFeed{background:#000;color:#fff}
+html.claro #nav{background:#FFFFFF;border-top-color:rgba(11,80,139,.14)}
+html.claro #nav button{color:#55677A}
+html.claro #nav button.on{color:#0B1B2E}
+html.claro .opt{border-bottom-color:rgba(4,13,26,.08)}
+html.claro .sheet{background:#FFFFFF;color:var(--ink)}
+html.claro input,html.claro textarea,html.claro select{background:#FFFFFF;color:var(--ink)}
+html.claro select option{background:#FFFFFF;color:#0B1B2E}
+html.claro #toast{background:#0B1B2E;color:#fff}

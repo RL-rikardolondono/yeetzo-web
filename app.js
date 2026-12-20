@@ -1174,6 +1174,7 @@ function config() {
   <h3>Notificaciones</h3><button class="opt" data-push><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg> Notificaciones del teléfono</button>
   <h3>Bienestar digital</h3><button class="opt" data-tiempo><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M10 2.5h4M12 13.5l3-3"/></svg> Tiempo en pantalla</button><button class="opt" data-familia><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="10" r="2.5"/><path d="M16 20h6a4.5 4.5 0 0 0-5-4.5"/></svg> Control familiar</button>
   <h3>Anuncios</h3><button class="opt" data-anuncios><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h3l8 5V5L7 10H4a1 1 0 0 0-1 1z"/><path d="M19 9a4 4 0 0 1 0 6"/></svg> Preferencias de anuncios</button><button class="opt" data-mispromos><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg> Mis promociones</button>
+  <h3>Pantalla</h3><label class="toggle"><span class="grow">Fondo<div class="mini">Oscuro o claro, como prefiera</div></span>${sel('cTema', cfgL.tema === 'claro' ? 'claro' : 'oscuro', [['oscuro', 'Oscuro'], ['claro', 'Claro']])}</label>
   <h3>Accesibilidad e idioma</h3><label class="toggle"><span class="grow">Alto contraste</span><input type="checkbox" class="sw" id="cContraste" ${cfgL.contraste ? 'checked' : ''}></label>
   <label class="toggle"><span class="grow">Letra más grande</span><input type="checkbox" class="sw" id="cLetra" ${cfgL.letra ? 'checked' : ''}></label>
   <label class="toggle"><span class="grow">Mostrar subtítulos</span><input type="checkbox" class="sw" id="cSubsG" ${cfgL.subs !== false ? 'checked' : ''}></label>
@@ -1190,6 +1191,7 @@ function config() {
     const id = e.target.id;
     if (id === 'cAuto') { cfgL.autoscroll = e.target.checked; guardaCfg(); return toast('Guardado'); }
     if (id === 'cContraste' || id === 'cLetra' || id === 'cSubsG') { cfgL[{ cContraste: 'contraste', cLetra: 'letra', cSubsG: 'subs' }[id]] = e.target.checked; guardaCfg(); aplicarAcceso(); return toast('Guardado'); }
+    if (id === 'cTema') { cfgL.tema = e.target.value; guardaCfg(); aplicarAcceso(); return toast(cfgL.tema === 'claro' ? 'Fondo claro activado' : 'Fondo oscuro activado'); }
     if (id === 'cIdioma') return toast('Por ahora Yeetzo está en español');
     const body = id === 'cPrivada' ? { privada: e.target.checked } : { cfg: id === 'cfCom' ? { comentarios: e.target.value } : id === 'cfPreg' ? { preguntas: e.target.value } : id === 'cDesc' ? { descargas: e.target.checked ? 'todos' : 'no' } : { mensajes: e.target.value } };
     const r = await api('/api/perfil', body); YO = r.yo; toast('Guardado');
@@ -1228,7 +1230,7 @@ const moderar = intenta(async () => {
 });
 
 /* ---------- Bienestar, privacidad, anuncios y datos ---------- */
-function aplicarAcceso() { document.body.classList.toggle('contraste', !!cfgL.contraste); document.body.classList.toggle('letra-grande', !!cfgL.letra); }
+function aplicarAcceso() { document.body.classList.toggle('contraste', !!cfgL.contraste); document.body.classList.toggle('letra-grande', !!cfgL.letra); const cl = cfgL.tema === 'claro'; document.documentElement.classList.toggle('claro', cl); const m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', cl ? '#FFFFFF' : '#040D1A'); }
 aplicarAcceso();
 const guardarCfgServidor = async cfg => { const r = await api('/api/perfil', { cfg }); YO = r.yo; return r; };
 function filtrosPalabras() {
