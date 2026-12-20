@@ -413,3 +413,5 @@ html.claro .sheet{background:#FFFFFF;color:var(--ink)}
 html.claro input,html.claro textarea,html.claro select{background:#FFFFFF;color:var(--ink)}
 html.claro select option{background:#FFFFFF;color:#0B1B2E}
 html.claro #toast{background:#0B1B2E;color:#fff}
+html.claro .subtabs button.on{color:var(--ink)}
+html.claro .ojo:hover{color:var(--ink)}
