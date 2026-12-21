@@ -68,7 +68,7 @@ function entrarListo(r) {
   $('#entrada').classList.remove('on');
   if (r.nuevo && r.sugeridos && r.sugeridos.length) bienvenida(r.sugeridos); else toast('Hola, ' + YO.nombre.split(' ')[0]);
   const ir = lee('zk_ir'); guarda('zk_ir', null);
-  renderFeed().then(() => { if (ir && /^#v=/.test(ir)) verVideo(ir.slice(3)); else if (ir && /^#u=/.test(ir)) verPerfil(decodeURIComponent(ir.slice(3))); }); contador();
+  marcarLive(); renderFeed().then(() => { if (ir && /^#v=/.test(ir)) verVideo(ir.slice(3)); else if (ir && /^#u=/.test(ir)) verPerfil(decodeURIComponent(ir.slice(3))); }); contador();
   const vin = lee('zk_vin'); if (vin) { guarda('zk_vin', null); setTimeout(() => confirmarVinculo(vin), 600); }
 }
 async function cambiarSesion(tokenSky) { entrarListo(await api('/api/entrar', { token: tokenSky })); }
@@ -506,8 +506,8 @@ function setFiltro(f) { filtro = f; $$('#feedTabs button').forEach(b => b.classL
 $('#feedTabs').onclick = e => { const b = e.target.closest('button'); if (b) setFiltro(b.dataset.f); };
 $('#btnBuscar').onclick = () => go('buscar');
 $('#btnLive').onclick = () => verLives();
-async function marcarLive() { try { const r = await api('/api/lives'); $('#btnLive').classList.toggle('al-aire', !!(r.lives && r.lives.length)); } catch (e) {} }
-marcarLive(); setInterval(marcarLive, 60000);
+async function marcarLive() { if (!YO) return; try { const r = await api('/api/lives'); $('#btnLive').classList.toggle('al-aire', !!(r.lives && r.lives.length)); } catch (e) {} }
+setInterval(marcarLive, 60000);
 function extra(h) { const x = $('#extra'); x.innerHTML = h; x.onclick = null; x.onchange = null; x.onsubmit = null; go('extra'); }
 
 /* ---------- Buscar, etiquetas, sonidos ---------- */
@@ -1524,6 +1524,7 @@ async function escanearQr() {
   else if (/^#v=/.test(h)) { await renderFeed(); verVideo(h.slice(3)); }
   else if (/^#u=/.test(h)) { await renderFeed(); verPerfil(decodeURIComponent(h.slice(3))); }
   else await renderFeed();
+  marcarLive();
   const vin = new URLSearchParams(location.search).get('vincular') || lee('zk_vin');
   if (vin) { history.replaceState(null, '', location.pathname); if (YO) { guarda('zk_vin', null); confirmarVinculo(vin); } else { guarda('zk_vin', vin); pedirEntrada(); } }
   contador(); revisarRegresoBold();
