@@ -57,8 +57,7 @@ function tile(v, extra = '') {
 }
 
 /* ---------- Entrar con la cuenta de SkyFanz ---------- */
-function pedirEntrada() { $('#entrada').classList.add('on'); }
-$('#eMirar').onclick = () => $('#entrada').classList.remove('on');
+function pedirEntrada() { $$('video').forEach(v => { try { v.pause(); } catch (e) {} }); $('#entrada').classList.add('on'); }
 $('#entrada').addEventListener('click', e => { const b = e.target.closest('[data-ent]'); if (!b) return; $$('[data-ent]').forEach(x => x.classList.toggle('on', x === b)); $('#fEntrar').style.display = b.dataset.ent === 'entrar' ? '' : 'none'; $('#fCrear').style.display = b.dataset.ent === 'crear' ? '' : 'none'; $('#fQr').style.display = b.dataset.ent === 'qr' ? '' : 'none'; if (b.dataset.ent === 'qr') qrIniciar(); else qrParar(); $('#eMsg').textContent = ''; if (b.dataset.ent === 'crear') irACrear('crear'); const fs = $('#fSky'); if (fs) fs.style.display = 'none'; });
 async function sky(ruta, cuerpo) {
   const r = await fetch(SKY + ruta, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(cuerpo) });
@@ -68,7 +67,8 @@ function entrarListo(r) {
   TOK = r.token; guarda('zk_tok', TOK); YO = r.yo; COINS = r.coins;
   $('#entrada').classList.remove('on');
   if (r.nuevo && r.sugeridos && r.sugeridos.length) bienvenida(r.sugeridos); else toast('Hola, ' + YO.nombre.split(' ')[0]);
-  renderFeed(); contador();
+  const ir = lee('zk_ir'); guarda('zk_ir', null);
+  renderFeed().then(() => { if (ir && /^#v=/.test(ir)) verVideo(ir.slice(3)); else if (ir && /^#u=/.test(ir)) verPerfil(decodeURIComponent(ir.slice(3))); }); contador();
   const vin = lee('zk_vin'); if (vin) { guarda('zk_vin', null); setTimeout(() => confirmarVinculo(vin), 600); }
 }
 async function cambiarSesion(tokenSky) { entrarListo(await api('/api/entrar', { token: tokenSky })); }
@@ -506,6 +506,8 @@ function setFiltro(f) { filtro = f; $$('#feedTabs button').forEach(b => b.classL
 $('#feedTabs').onclick = e => { const b = e.target.closest('button'); if (b) setFiltro(b.dataset.f); };
 $('#btnBuscar').onclick = () => go('buscar');
 $('#btnLive').onclick = () => verLives();
+async function marcarLive() { try { const r = await api('/api/lives'); $('#btnLive').classList.toggle('al-aire', !!(r.lives && r.lives.length)); } catch (e) {} }
+marcarLive(); setInterval(marcarLive, 60000);
 function extra(h) { const x = $('#extra'); x.innerHTML = h; x.onclick = null; x.onchange = null; x.onsubmit = null; go('extra'); }
 
 /* ---------- Buscar, etiquetas, sonidos ---------- */
@@ -1198,7 +1200,7 @@ function config() {
   });
   $('#extra').onclick = intenta(async e => {
     if (e.target.closest('[data-tiempo],[data-familia],[data-mispromos],[data-mod],[data-verif],[data-vadm],[data-cuentasadm],[data-dispos]')) atras = config;
-    if (e.target.closest('[data-salir]')) { await api('/api/salir', {}).catch(() => {}); TOK = null; YO = null; guarda('zk_tok', null); go('feed'); renderFeed(); toast('Sesión cerrada'); }
+    if (e.target.closest('[data-salir]')) { await api('/api/salir', {}).catch(() => {}); TOK = null; YO = null; guarda('zk_tok', null); go('feed'); pedirEntrada(); toast('Sesión cerrada'); }
     if (e.target.closest('[data-inst]')) instalar();
     if (e.target.closest('[data-prueba]')) pagarBold(await api('/api/pago-prueba', {}));
     if (e.target.closest('[data-mod]')) moderar();
@@ -1216,9 +1218,9 @@ function config() {
     if (e.target.closest('[data-tarifa]')) tarifaCreadores();
     if (e.target.closest('[data-datos]')) descargarDatos();
     if (e.target.closest('[data-desact]')) { abrir(`<h3>Desactivar cuenta</h3><p>Sus videos y su perfil se ocultan en Yeetzo. Para volver, solo inicie sesión otra vez. Su cuenta de SkyFanz no cambia.</p><button class="btn" style="width:100%" id="okDes">Desactivar</button>`);
-      $('#okDes').onclick = intenta(async () => { const r = await api('/api/cuenta/desactivar', {}); cerrar(); TOK = null; YO = null; guarda('zk_tok', null); go('feed'); renderFeed(); toast(r.mensaje); }); }
+      $('#okDes').onclick = intenta(async () => { const r = await api('/api/cuenta/desactivar', {}); cerrar(); TOK = null; YO = null; guarda('zk_tok', null); go('feed'); pedirEntrada(); toast(r.mensaje); }); }
     if (e.target.closest('[data-elim]')) { abrir(`<h3>Eliminar cuenta de Yeetzo</h3><p>Se borran para siempre sus videos, comentarios, mensajes y seguidores en Yeetzo. <b>No se puede deshacer.</b> Su cuenta y sus SkyCoins de SkyFanz siguen igual.</p><p class="mini">Le recomendamos descargar sus datos antes.</p><input id="txElim" placeholder="Escriba ELIMINAR" aria-label="Confirmación" autocomplete="off"><button class="btn" style="width:100%;margin-top:10px;background:#C8102E" id="okElim">Eliminar para siempre</button>`);
-      $('#okElim').onclick = intenta(async () => { const r = await api('/api/cuenta/eliminar', { confirmar: $('#txElim').value.trim() }); cerrar(); TOK = null; YO = null; guarda('zk_tok', null); go('feed'); renderFeed(); toast(r.mensaje); }); }
+      $('#okElim').onclick = intenta(async () => { const r = await api('/api/cuenta/eliminar', { confirmar: $('#txElim').value.trim() }); cerrar(); TOK = null; YO = null; guarda('zk_tok', null); go('feed'); pedirEntrada(); toast(r.mensaje); }); }
     if (e.target.closest('[data-bloq]')) { const r = await api('/api/bloqueados'); abrir(`<h3>Cuentas bloqueadas</h3>${r.lista.map(u => `<div class="urow">${av(u, 's')}<b class="grow">${uname(u)}</b><button class="btn sm ghost" data-ub="${esc(u.id)}">Desbloquear</button></div>`).join('') || '<p class="mini" style="text-align:center">No ha bloqueado a nadie.</p>'}`);
       sh.onclick = intenta(async ev => { const u = ev.target.closest('[data-ub]'); if (u) { await api(`/api/usuarios/${u.dataset.ub}/bloquear`, {}); cerrar(); toast('Desbloqueado'); } }); }
   });
@@ -1518,9 +1520,10 @@ async function escanearQr() {
   if (TOK) { try { const r = await api('/api/yo'); YO = r.yo; COINS = r.coins; } catch (e) {} }
   $('#espera').classList.add('no');
   const h = location.hash;
-  if (/^#v=/.test(h)) { await renderFeed(); verVideo(h.slice(3)); }
+  if (!YO) { if (/^#[vu]=/.test(h)) guarda('zk_ir', h); pedirEntrada(); }
+  else if (/^#v=/.test(h)) { await renderFeed(); verVideo(h.slice(3)); }
   else if (/^#u=/.test(h)) { await renderFeed(); verPerfil(decodeURIComponent(h.slice(3))); }
-  else { await renderFeed(); if (!YO) pedirEntrada(); }
+  else await renderFeed();
   const vin = new URLSearchParams(location.search).get('vincular') || lee('zk_vin');
   if (vin) { history.replaceState(null, '', location.pathname); if (YO) { guarda('zk_vin', null); confirmarVinculo(vin); } else { guarda('zk_vin', vin); pedirEntrada(); } }
   contador(); revisarRegresoBold();
