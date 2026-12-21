@@ -1188,7 +1188,7 @@ function config() {
   <h3>Sus datos</h3><button class="opt" data-datos><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13M7 11l5 5 5-5M4 21h16"/></svg> Descargar mis datos</button><button class="opt" data-desact><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></svg> Desactivar mi cuenta</button><button class="opt" data-elim style="color:#FFB4C2"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg> Eliminar mi cuenta de Yeetzo</button>
   <a class="opt" href="terminos.html" style="color:inherit;text-decoration:none"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></svg> Términos de uso</a><a class="opt" href="privacidad.html" style="color:inherit;text-decoration:none"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Política de privacidad</a>
   <button class="opt" data-salir style="color:#FFB4C2"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5V3h4M16 17l5-5-5-5M21 12H9"/></svg> Cerrar sesión</button>
-  <p class="firma">Yeetzo · de SkyNet Genesis · contacto@skynetgenesis.com</p>`);
+  <p class="firma">Yeetzo · de SkyNet Genesis · soporte@skynetgenesis.com</p>`);
   $('#extra').onchange = intenta(async e => {
     const id = e.target.id;
     if (id === 'cAuto') { cfgL.autoscroll = e.target.checked; guardaCfg(); return toast('Guardado'); }
