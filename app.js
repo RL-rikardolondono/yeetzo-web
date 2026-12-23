@@ -1,9 +1,9 @@
-/* Yeetzo — cliente conectado al servidor propio (yeetzo.onrender.com).
+/* Yeetzo — cliente conectado al servidor propio (yeetzo.apps.skynetgenesis.com).
    La cuenta es la de SkyFanz: se entra en SkyFanz y ese permiso se cambia por una sesión de Yeetzo. */
 {
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-const API = LOCAL ? 'http://127.0.0.1:3999' : 'https://yeetzo.onrender.com';
-const SKY = LOCAL ? 'http://127.0.0.1:3998' : 'https://skynet-red.onrender.com';
+const API = LOCAL ? 'http://127.0.0.1:3999' : 'https://yeetzo.apps.skynetgenesis.com';
+const SKY = LOCAL ? 'http://127.0.0.1:3998' : 'https://skyfanz.apps.skynetgenesis.com';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = n => { n = +n || 0; return n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' M' : n >= 1e4 ? Math.round(n / 1e3) + ' mil' : n >= 1e3 ? (n / 1e3).toFixed(1).replace('.', ',') + ' mil' : String(n); };
