@@ -43,7 +43,7 @@ const I = {
 const SON = { s1: ['Ritmo caribe — Sonido original', '#FF5A7A'], s2: ['Champeta 2027 — DJ Bahía', '#E0A21A'], s3: ['Lo-fi para estudiar', '#8FCBFF'], s4: ['Vallenato remix', '#4A9BE8'], s5: ['Aplausos y risas', '#9BE88F'], s6: ['Cumbia del mar', '#C69BFF'] };
 const COL = ['#FF5A7A,#7A1FA2', '#E0A21A,#B2400B', '#8FCBFF,#0B508B', '#4AE8B5,#0B508B', '#C69BFF,#0B508B', '#4A9BE8,#041021'];
 const colDe = id => COL[[...String(id || 'x')].reduce((a, c) => a + c.charCodeAt(0), 0) % COL.length];
-const av = (u, cls = '') => u ? `<span class="av ${cls}" style="background:linear-gradient(135deg,${colDe(u.id)})">${u.foto ? `<img src="${esc(u.foto)}" alt="">` : esc((u.nombre || u.u || '?')[0].toUpperCase())}</span>` : '';
+const av = (u, cls = '') => u ? `<span class="av ${cls}" style="background:linear-gradient(135deg,${colDe(u.id)})">${u.foto ? `<img src="${esc(u.foto)}" alt="">` : (window.siluetaURL ? `<img src="${siluetaURL(u.id || u.u, 'yeetzo')}" alt="">` : esc((u.nombre || u.u || '?')[0].toUpperCase()))}</span>` : '';
 // Insignias: el creador de Yeetzo lleva marca DORADA + corona (solo él, lo decide el servidor); los verificados pagados, marca azul
 const sello = u => !u ? '' : u.creador ? '<span class="ver oro" title="Creador de Yeetzo">✓</span><span class="corona" title="Creador de Yeetzo">👑</span><span class="uno" title="Cuenta número 1 de Yeetzo">1</span>' : u.verif ? '<span class="ver" title="Cuenta verificada">✓</span>' : '';
 const uname = u => u ? '@' + esc(u.u) + sello(u) : '';
