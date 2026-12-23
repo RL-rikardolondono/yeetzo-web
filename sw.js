@@ -1,10 +1,12 @@
 // Yeetzo: guarda la pantalla para abrir rápido; los videos y datos siempre vienen del servidor
-const C = 'yeetzo-v49';
-const BASE = ['./', 'index.html', 'estilos.css?v=44', 'silueta.js?v=1', 'kondi-saluda.webp', 'app.js?v=49', 'icono-192.png', 'manifest.webmanifest'];
+const C = 'yeetzo-v50';
+const BASE = ['./', 'index.html', 'estilos.css?v=44', 'silueta.js?v=1', 'kondi-saluda.webp', 'app.js?v=50', 'icono-192.png', 'manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(BASE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
+  // Fotos de SkyFanz guardadas con la dirección del servidor anterior
+  if(u.hostname==='skynet-red.onrender.com'&&u.pathname.startsWith('/m/'))return e.respondWith(fetch('https://skyfanz.apps.skynetgenesis.com'+u.pathname+u.search,{mode:e.request.mode==='cors'?'cors':'no-cors',credentials:'omit'}));
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
   e.respondWith(fetch(e.request).then(r => { const c = r.clone(); caches.open(C).then(x => x.put(e.request, c)); return r; }).catch(() => caches.match(e.request)));
 });

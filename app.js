@@ -1,6 +1,7 @@
 /* Yeetzo — cliente conectado al servidor propio (yeetzo.apps.skynetgenesis.com).
    La cuenta es la de SkyFanz: se entra en SkyFanz y ese permiso se cambia por una sesión de Yeetzo. */
 {
+document.addEventListener('error',function(e){var t=e.target,v='https://skynet-red.onrender.com/m/';if(t&&t.src&&String(t.src).indexOf(v)===0)t.src=t.src.replace(v,'https://skyfanz.apps.skynetgenesis.com/m/')},true);
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const API = LOCAL ? 'http://127.0.0.1:3999' : 'https://yeetzo.apps.skynetgenesis.com';
 const SKY = LOCAL ? 'http://127.0.0.1:3998' : 'https://skyfanz.apps.skynetgenesis.com';
